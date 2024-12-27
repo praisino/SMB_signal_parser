@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Account Info</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='main.css') }}">
+</head>
+<body>
+    <div class="container">
+        <h2>MT5 Account Information</h2>
+        <ul>
+            <li>Account ID: {{ info['login'] }}</li>
+            <li>Leverage: {{ info['leverage'] }}</li>
+            <li>Equity: {{ info['equity'] }}</li>
+            <li>Balance: {{ info['balance'] }}</li>
+        </ul>
+        <p><a href="{{ url_for('mt5.link_mt5') }}">Back to Link Page</a></p>
+    </div>
+</body>
+</html>

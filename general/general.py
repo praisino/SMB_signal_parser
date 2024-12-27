@@ -1,0 +1,190 @@
+from flask import render_template, session, redirect, url_for, request, jsonify, flash
+from datetime import datetime
+import pytz
+from . import general_bp
+from .utils import initialize_mt5, get_account_info, get_trades, place_trade
+from .signal_parser import parse_signal_with_llm, clean_signals
+import logging
+import MetaTrader5 as mt5
+
+logging.basicConfig(level=logging.DEBUG)
+
+@general_bp.route('/link_account', methods=['GET', 'POST'])
+def link_account_view():
+    # Check if MT5 is initialized
+    if not mt5.initialize():
+        error_code, error_desc = mt5.last_error()
+        logging.error(f"MT5 Initialization failed: {error_code}, {error_desc}")
+        flash("MetaTrader 5 initialization failed. Please check your installation and try again.", "error")
+        return redirect(url_for('general.user_profile'))
+
+    # Check if already logged in
+    account_info = mt5.account_info()
+    if account_info is None or not account_info.login:
+        if request.method == 'POST':
+            # Get login credentials from the form
+            login = request.form.get('login')
+            password = request.form.get('password')
+            server = request.form.get('server')
+
+            # Attempt to log in to MT5
+            if not mt5.login(login=int(login), password=password, server=server):
+                error_code, error_desc = mt5.last_error()
+                logging.error(f"MT5 Login failed: {error_code}, {error_desc}")
+                flash(f"Failed to log in to MetaTrader 5: {error_desc}", "error")
+            else:
+                flash("Successfully logged in to MetaTrader 5!", "success")
+                return redirect(url_for('general.user_profile'))
+        else:
+            # Render login form if not logged in
+            return render_template('general/link_account.html')
+
+    # Already logged in
+    flash("Already logged in to MetaTrader 5!", "success")
+    return redirect(url_for('general.user_profile'))
+
+
+@general_bp.route('/user_profile')
+def user_profile():
+    if 'user' not in session:
+        return redirect(url_for('auth.login'))
+
+    username = session['user']
+    user_timezone = session.get('timezone', 'UTC')
+    current_time = datetime.now(pytz.timezone(user_timezone))
+
+    try:
+        account_info = get_account_info()
+        linked_accounts = [account_info] if account_info else []
+    except Exception as e:
+        flash(f"Error retrieving account information: {e}", "danger")
+        linked_accounts = []
+
+    return render_template(
+        'general/user_profile.html',
+        username=username,
+        current_time=current_time,
+        linked_accounts=linked_accounts,
+        timezone=user_timezone,
+    )
+
+
+@general_bp.route('/account_trade/<int:account_id>', methods=["GET", "POST"])
+def account_trade(account_id):
+    if 'user' not in session:
+        return redirect(url_for('auth.login'))
+
+    try:
+        logging.info(f"Accessing /account_trade with account_id: {account_id}")
+        logging.info("Fetching account info...")
+        account_info = get_account_info()
+        logging.info(f"Account info retrieved: {account_info}")
+
+        logging.info("Fetching trades...")
+        trades = get_trades()
+        logging.info(f"Trades retrieved: {trades}")
+    except Exception as e:
+        flash(f"Error accessing account or trades: {e}", "danger")
+        return render_template('general/account_trade.html', account_id=account_id, account_info=None, trades=None)
+
+    # Handle form submission for trading signals
+    if request.method == "POST":
+        signal_text = request.form.get("signal", "").strip()
+        logging.info(f"Received signal text: '{signal_text}'")
+
+        if not signal_text:
+            flash("Signal text is required.", "danger")
+        else:
+            try:
+                logging.info("Parsing signal...")
+                parsed_data = parse_signal_with_llm(clean_signals(signal_text))
+                logging.info(f"Parsed data: {parsed_data}")
+
+                # Render the confirmation page with parsed data
+                return render_template(
+                    'general/confirm_signal.html',
+                    account_id=account_id,
+                    parsed_data=parsed_data,
+                    default_lot_size=request.form.get("default_lot_size", 0.01),
+                    number_of_trades=request.form.get("number_of_trades", 1),
+                    enable_break_even="enable_break_even" in request.form,
+                )
+            except ValueError as e:
+                logging.error(f"Error parsing signal: {e}")
+                flash(f"Signal parsing error: {e}", "danger")
+
+    # Render the account_trade page for GET requests or after errors
+    return render_template(
+        'general/account_trade.html',
+        account_id=account_id,
+        account_info=account_info,
+        trades=trades,
+    )
+
+
+@general_bp.route('/confirm_signal', methods=["POST"])
+def confirm_signal():
+    try:
+        # Initialize MT5
+        initialize_mt5()
+        
+        # Parse form data
+        account_id = int(request.form.get("account_id"))
+        symbol = request.form.get("symbol")
+        order_type = request.form.get("order_type")
+        entry_price = float(request.form.get("entry_price"))
+        stop_loss = float(request.form.get("stop_loss"))
+        take_profits = request.form.getlist("take_profits[]")
+        take_profits = [float(tp) for tp in take_profits if tp]
+        lot_size = float(request.form.get("lot_size", 0.01))
+        number_of_trades = int(request.form.get("number_of_trades", 1))
+        enable_break_even = request.form.get("enable_break_even") == "on"
+
+        # Print form data for debugging
+        print(f"Symbol: {symbol}, Order Type: {order_type}, Entry Price: {entry_price}, Stop Loss: {stop_loss}, Take Profits: {take_profits}, Lot Size: {lot_size}, Number of Trades: {number_of_trades}, Enable Break Even: {enable_break_even}")
+
+        # Ensure symbol is available and visible
+        symbol_info = mt5.symbol_info(symbol)
+        if symbol_info is None or not symbol_info.visible:
+            if not mt5.symbol_select(symbol, True):
+                raise ValueError(f"Symbol {symbol} is not available or cannot be activated.")
+
+        # Get market price
+        tick = mt5.symbol_info_tick(symbol)
+        if not tick:
+            raise ValueError(f"Unable to retrieve market price for {symbol}.")
+        market_price = tick.ask
+
+        # Adjust order type for pending orders
+        if order_type in ["BUY_STOP", "SELL_STOP", "BUY_LIMIT", "SELL_LIMIT"]:
+            if entry_price > market_price:
+                order_type = "BUY_STOP" if order_type.startswith("BUY") else "SELL_STOP"
+            else:
+                order_type = "BUY_LIMIT" if order_type.startswith("BUY") else "SELL_LIMIT"
+
+        # Log trade details
+        logging.debug(f"Symbol: {symbol}, Order Type: {order_type}, Entry Price: {entry_price}")
+        logging.debug(f"Stop Loss: {stop_loss}, Take Profits: {take_profits}")
+
+        # Place trades
+        for i in range(number_of_trades):
+            tp = take_profits[i] if i < len(take_profits) else take_profits[-1]
+            place_trade(symbol, order_type, lot_size, stop_loss, tp)
+
+        if enable_break_even:
+            flash("Break Even enabled: Stop Loss will adjust as Take Profits are hit.", "info")
+
+        flash("Trades placed successfully!", "success")
+        return redirect(url_for("general.user_profile", account_id=account_id))
+
+    except ValueError as e:
+        logging.error(f"Value Error: {e}")
+        flash(f"Invalid input: {e}", "danger")
+    except Exception as e:
+        logging.error(f"Error placing trades: {e}")
+        flash(f"Error executing trades: {e}", "danger")
+    finally:
+        # Shutdown MT5 session
+        mt5.shutdown()
+
+    return redirect(url_for("general.user_profile", account_id=request.form.get("account_id")))

@@ -1,0 +1,14 @@
+import os
+
+# Absolute path to the project's root directory
+BASE_DIR = os.path.abspath(os.path.dirname(__file__))
+
+class Config:
+    # Secure key for session management
+    SECRET_KEY = os.environ.get('SECRET_KEY', 'my_secret_key')  # Change this in production
+    
+    # Database URI for SQLite, which will store the database file in the project directory
+    SQLALCHEMY_DATABASE_URI = f"sqlite:///{os.path.join(BASE_DIR, 'app.db')}"
+    
+    # Disable the modification tracking feature to avoid overhead
+    SQLALCHEMY_TRACK_MODIFICATIONS = False

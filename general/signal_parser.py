@@ -1,0 +1,119 @@
+import json
+import re
+
+def clean_signals(signal):
+    # Regular expression to match emojis
+    emoji_pattern = re.compile(
+        "["
+        "\U0001F600-\U0001F64F"  # emoticons
+        "\U0001F300-\U0001F5FF"  # symbols & pictographs
+        "\U0001F680-\U0001F6FF"  # transport & map symbols
+        "\U0001F1E0-\U0001F1FF"  # flags (iOS)
+        "\U00002702-\U000027B0"  # Dingbats
+        "\U000024C2-\U0001F251" 
+        "]+", flags=re.UNICODE
+    )
+
+    # Regular expression to match TP or SL followed by a space, digit, and space
+    tp_sl_pattern = re.compile(r"(TP|SL)\s+(\d+)\s", flags=re.IGNORECASE)
+
+    # Remove newlines
+    signal = signal.replace('\n', ' ')
+    # Remove emojis
+    signal = emoji_pattern.sub(r'', signal)
+    # Merge TP or SL with numbers
+    signal = tp_sl_pattern.sub(r"\1\2 ", signal)
+    # Convert all " :" with ":"
+    signal = signal.replace(":", "")
+    # Convert all "TP1 " "TP2 " or anything with "TPx " with "TP " using re
+    signal = re.sub(r"TP[1-9] ", "TP ", signal)  
+    # Convert all "  " with " "
+    signal = signal.replace("  ", " ")
+    # Convert all "TP " with "TP" and "SL " with "SL"
+    signal = signal.replace("TP ", "TP").replace("SL ", "SL")
+    # Convert all text with "stop loss" regardless of capitalization to "SL"
+    signal = signal.lower().replace("stop loss", "SL")
+    # Convert all text with "take profit" regardless of capitalization to "TP"
+    signal = signal.lower().replace("take profit", "TP")
+
+    return signal
+
+def parse_signal_with_llm(cleaned_signal):
+    # Define known instruments and their mappings
+    instrument_mapping = {
+        "Gold": "XAUUSD",
+        "XAUUSD": "XAUUSD",
+        "Silver": "XAGUSD",
+        "XAGUSD": "XAGUSD",
+        "USDJPY": "USDJPY",
+        "GBPJPY": "GBPJPY",
+        "EURUSD": "EURUSD",
+        "EURJPY": "EURJPY",
+        "EURGBP": "EURGBP",
+        "USDCHF": "USDCHF",
+        "USDGBP": "USDGBP",
+        "USDCAD": "USDCAD",
+        "EURCHF": "EURCHF",
+        "EURCAD": "EURCAD",
+        "GBPUSD": "GBPUSD",
+        "GBPCAD": "GBPCAD",
+        "GBPCHF": "GBPCHF",
+        "USDNOK": "USDNOK",
+        "USDSEK": "USDSEK",
+        "EURNOK": "EURNOK",
+        "BTC": "BTCUSD",
+        "BTCUSD": "BTCUSD",
+        "ETHUSD": "ETHUSD",
+    }
+
+    data = {
+        "instrument": None,
+        "order_type": None,
+        "entry_price": [],
+        "stop_loss": None,
+        "take_profits": []
+    }
+
+    # Extract order type (BUY/SELL)
+    order_match = re.search(r'\b(BUY|SELL)\b', cleaned_signal, re.IGNORECASE)
+    if order_match:
+        data["order_type"] = order_match.group(1).upper()
+        cleaned_signal = re.sub(r'\b(BUY|SELL)\b', '', cleaned_signal, flags=re.IGNORECASE)
+
+    # Identify instrument
+    for key, value in instrument_mapping.items():
+        if key.lower() in cleaned_signal.lower():
+            data["instrument"] = value
+            cleaned_signal = re.sub(r'\b' + key + r'\b', '', cleaned_signal, flags=re.IGNORECASE)
+            break
+
+    # Extract entry prices (before SL or TP)
+    entry_match = re.findall(r'\d+\.?\d*', cleaned_signal.split("SL")[0])
+    if entry_match:
+        entries = list(map(float, entry_match))
+        if len(entries) > 1:
+            if data["order_type"] == "BUY":
+                data["entry_price"] = max(entries[:2])
+            elif data["order_type"] == "SELL":
+                data["entry_price"] = min(entries[:2])
+        else:
+            data["entry_price"] = entries[:1]
+
+    # Extract stop loss (SL)
+    sl_match = re.search(r'SL\d+\.?\d*', cleaned_signal, re.IGNORECASE)
+    if sl_match:
+        sl_price = re.search(r'\d+\.?\d*', sl_match.group(0))
+        if sl_price:
+            data["stop_loss"] = float(sl_price.group(0))
+
+    # Extract take profits (TP)
+    tp_matches = re.findall(r'TP\d+\.?\d*', cleaned_signal, re.IGNORECASE)
+    for tp in tp_matches:
+        tp_price = re.search(r'\d+\.?\d*', tp)
+        if tp_price:
+            data["take_profits"].append(float(tp_price.group(0)))
+
+    # Remove duplicate take profits
+    data["take_profits"] = list(dict.fromkeys(data["take_profits"]))
+
+    return data

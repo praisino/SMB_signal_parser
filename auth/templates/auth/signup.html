@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Signup</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='main.css') }}">
+</head>
+<body>
+    <div class="container">
+        <h2>Signup</h2>
+        <form method="POST">
+            <label for="username">Username:</label>
+            <input type="text" name="username" required>
+        
+            <label for="email">Email Address:</label>
+            <input type="email" name="email" required>
+        
+            <label for="date_of_birth">Date of Birth:</label>
+            <input type="date" name="date_of_birth" required>
+        
+            <label for="country">Country:</label>
+            <input type="text" name="country" required>
+        
+            <input type="checkbox" name="agree_terms" required>
+            <label for="agree_terms">I agree to the Terms and Conditions</label>
+        
+            <input type="checkbox" name="consent_reach">
+            <label for="consent_reach">I consent to being contacted</label>
+        
+            <label for="password">Password:</label>
+            <input type="password" name="password" required>
+        
+            <button type="submit">Sign Up</button>
+        </form>
+        
+        <p>Already have an account? <a href="{{ url_for('auth.login') }}">Login here</a></p>
+    </div>
+</body>
+</html>

@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>User Profile</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+</head>
+<body>
+    <header>
+        <h1>Welcome, {{ username }}!</h1>
+    </header>
+
+    <main>
+        <section>
+            <h2>Current Time</h2>
+            <p>{{ current_time.strftime('%Y-%m-%d %H:%M:%S') }} ({{ timezone }})</p>
+        </section>
+
+        <section>
+            <h2>Linked Accounts</h2>
+            {% if linked_accounts and linked_accounts|length > 0 %}
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Account Number</th>
+                            <th>Balance</th>
+                            <th>Equity</th>
+                            <th>Leverage</th>
+                            <th>Currency</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for account in linked_accounts %}
+                            <tr>
+                                <td>{{ account.get('login', 'N/A') }}</td>
+                                <td>{{ account.get('balance', 'N/A') }}</td>
+                                <td>{{ account.get('equity', 'N/A') }}</td>
+                                <td>{{ account.get('leverage', 'N/A') }}</td>
+                                <td>{{ account.get('currency', 'N/A') }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            {% else %}
+                <p>No accounts linked. Please ensure your MetaTrader 5 terminal is configured correctly.</p>
+                <a href="{{ url_for('general.link_account_view') }}">Link an Account</a>
+            {% endif %}
+        </section>        
+
+        <section>
+            <h2>Actions</h2>
+            {% if linked_accounts and linked_accounts|length > 0 %}
+                <a href="{{ url_for('general.account_trade', account_id=linked_accounts[0].get('login', 0)) }}" class="button">
+                    Manage Trades
+                </a>
+            {% else %}
+                <p>No accounts available to manage trades.</p>
+            {% endif %}
+        </section>
+    </main>
+</body>
+</html>

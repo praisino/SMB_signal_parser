@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>Confirm Signal</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+</head>
+<body>
+    <h3>Confirm Your Signal</h3>
+    <form method="POST" action="{{ url_for('general.confirm_signal') }}">
+        <!-- Account ID (hidden) -->
+        <input type="hidden" name="account_id" value="{{ account_id }}">
+        
+        <!-- Symbol -->
+        <label for="symbol">Symbol:</label>
+        <input type="text" id="symbol" name="symbol" value="{{ parsed_data.instrument }}" required>
+        <br><br>
+        
+        <!-- Order Type -->
+        <label for="order_type">Order Type:</label>
+        <select id="order_type" name="order_type" required>
+            <optgroup label="Market Execution">
+                <option value="BUY" {% if parsed_data.order_type == 'BUY' %}selected{% endif %}>BUY (Market)</option>
+                <option value="SELL" {% if parsed_data.order_type == 'SELL' %}selected{% endif %}>SELL (Market)</option>
+            </optgroup>
+            <optgroup label="Pending Orders">
+                <option value="BUY_STOP" {% if parsed_data.order_type == 'BUY_STOP' %}selected{% endif %}>Buy Stop</option>
+                <option value="SELL_STOP" {% if parsed_data.order_type == 'SELL_STOP' %}selected{% endif %}>Sell Stop</option>
+                <option value="BUY_LIMIT" {% if parsed_data.order_type == 'BUY_LIMIT' %}selected{% endif %}>Buy Limit</option>
+                <option value="SELL_LIMIT" {% if parsed_data.order_type == 'SELL_LIMIT' %}selected{% endif %}>Sell Limit</option>
+            </optgroup>
+        </select>
+        
+        
+        <!-- Lot Size -->
+        <label for="lot_size">Lot Size:</label>
+        <input type="number" id="lot_size" name="lot_size" step="0.01" value="{{ default_lot_size }}" required>
+        <br><br>
+
+        
+        <p>Current Market Price: {{ '{:.4f}'.format(market_price) if market_price else 'N/A' }}</p>
+
+        
+        <!-- Entry Price -->
+        <label for="entry_price">Entry Price:</label>
+        <input type="number" id="entry_price" name="entry_price" step="0.0001" value="{{ '{:.4f}'.format(parsed_data.entry_price) if parsed_data.entry_price else '' }}" required>
+        <br><br>
+
+        
+        <!-- Stop Loss -->
+        <label for="stop_loss">Stop Loss:</label>
+        <input type="number" id="stop_loss" name="stop_loss" step="0.0001" value="{{ parsed_data.stop_loss }}" required>
+        <br><br>
+        
+        <!-- Take Profits -->
+        <label for="take_profits">Take Profits:</label>
+        <div id="tp-container">
+            {% for tp in parsed_data.take_profits %}
+                <input type="number" name="take_profits[]" step="0.0001" value="{{ tp }}" required>
+                <br>
+            {% endfor %}
+        </div>
+        <button type="button" id="add-tp">Add Take Profit</button>
+        <br><br>
+        
+        <!-- Number of Trades -->
+        <label for="number_of_trades">Number of Trades:</label>
+        <input type="number" id="number_of_trades" name="number_of_trades" min="1" value="{{ number_of_trades }}" required>
+        <br><br>
+        
+        <!-- Break Even Option -->
+        <label>
+            <input type="checkbox" name="enable_break_even" {% if enable_break_even %}checked{% endif %}>
+            Enable Break Even when TP Hits
+        </label>
+        <br><br>
+        
+        <button type="submit">Confirm</button>
+    </form>
+
+    <script>
+        // Add dynamic TP inputs
+        document.getElementById('add-tp').addEventListener('click', () => {
+            const container = document.getElementById('tp-container');
+            const newInput = document.createElement('input');
+            newInput.type = 'number';
+            newInput.name = 'take_profits[]';
+            newInput.step = '0.0001';
+            newInput.required = true;
+            container.appendChild(newInput);
+            container.appendChild(document.createElement('br'));
+        });
+    </script>
+</body>
+</html>

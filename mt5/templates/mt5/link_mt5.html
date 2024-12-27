@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Link MT5 Account</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='main.css') }}">
+</head>
+<body>
+    <div class="container">
+        <h2>Link MT5 Account</h2>
+        <form method="post">
+            <input type="text" name="login" placeholder="MT5 Login" required>
+            <input type="password" name="password" placeholder="MT5 Password" required>
+            <input type="text" name="server" placeholder="Server" required>
+            <button type="submit">Link</button>
+        </form>
+        <p><a href="{{ url_for('auth.logout') }}">Logout</a></p>
+    </div>
+</body>
+</html>
