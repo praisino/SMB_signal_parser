@@ -6,6 +6,7 @@ from .utils import initialize_mt5, get_account_info, get_trades, place_trade
 from .signal_parser import parse_signal_with_llm, clean_signals
 import logging
 import MetaTrader5 as mt5
+import traceback
 
 logging.basicConfig(level=logging.DEBUG)
 
@@ -154,6 +155,7 @@ def confirm_signal():
         if not tick:
             raise ValueError(f"Unable to retrieve market price for {symbol}.")
         market_price = tick.ask
+        print()
 
         # Adjust order type for pending orders
         if order_type in ["BUY_STOP", "SELL_STOP", "BUY_LIMIT", "SELL_LIMIT"]:
@@ -165,11 +167,17 @@ def confirm_signal():
         # Log trade details
         logging.debug(f"Symbol: {symbol}, Order Type: {order_type}, Entry Price: {entry_price}")
         logging.debug(f"Stop Loss: {stop_loss}, Take Profits: {take_profits}")
+        logging.debug(f"Number of trades: {number_of_trades}")
+        logging.debug(f"Take Profits: {take_profits}, Type: {type(take_profits)}")
+
 
         # Place trades
         for i in range(number_of_trades):
+            logging.info(f"Placing trade {i + 1} of {number_of_trades}...")     
             tp = take_profits[i] if i < len(take_profits) else take_profits[-1]
+            logging.info(f"order_type: {order_type}, lot_size: {lot_size}, stop_loss: {stop_loss}, tp: {tp}, symbol: {symbol}")
             place_trade(symbol, order_type, lot_size, stop_loss, tp)
+
 
         if enable_break_even:
             flash("Break Even enabled: Stop Loss will adjust as Take Profits are hit.", "info")
@@ -179,9 +187,11 @@ def confirm_signal():
 
     except ValueError as e:
         logging.error(f"Value Error: {e}")
+        logging.error(f"Error placing trades: {traceback.format_exc()}")
         flash(f"Invalid input: {e}", "danger")
     except Exception as e:
         logging.error(f"Error placing trades: {e}")
+        logging.error(f"Error placing trades: {traceback.format_exc()}")
         flash(f"Error executing trades: {e}", "danger")
     finally:
         # Shutdown MT5 session
