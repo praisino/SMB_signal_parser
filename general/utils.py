@@ -18,7 +18,16 @@ def get_trades():
     mt5.shutdown()
     return [trade._asdict() for trade in trades] if trades else []
 
-def place_trade(symbol, order_type, lot_size, stop_loss, tp):
+def place_trade(symbol, order_type, lot_size, stop_loss, tp, entry_price=None):
+    """
+    Places a trade order in MetaTrader 5.
+    :param symbol: Trading symbol (e.g., "XAUUSD").
+    :param order_type: Type of order (e.g., "BUY", "SELL", "BUY_LIMIT").
+    :param lot_size: Size of the trade (e.g., 0.01).
+    :param stop_loss: Stop-loss price.
+    :param tp: Take-profit price.
+    :param entry_price: Entry price for pending orders (optional).
+    """
     initialize_mt5()
     try:
         # Map order_type string to MetaTrader5 constants
@@ -30,7 +39,7 @@ def place_trade(symbol, order_type, lot_size, stop_loss, tp):
             "BUY_STOP": mt5.ORDER_TYPE_BUY_STOP,
             "SELL_STOP": mt5.ORDER_TYPE_SELL_STOP,
         }
-        
+
         if order_type not in mt5_order_types:
             raise ValueError(f"Invalid order type: {order_type}")
 
@@ -42,21 +51,53 @@ def place_trade(symbol, order_type, lot_size, stop_loss, tp):
 
         # Ensure the filling mode is supported
         filling_modes = symbol_info.filling_mode
-        print("Filling Modes:", filling_modes, "mt5.ORDER_FILLING_FOK:", mt5.ORDER_FILLING_FOK)
-        if mt5.ORDER_FILLING_FOK in filling_modes:
+        if mt5.ORDER_FILLING_FOK & filling_modes:
             filling_mode = mt5.ORDER_FILLING_FOK
-        elif mt5.ORDER_FILLING_IOC in filling_modes:
+        elif mt5.ORDER_FILLING_IOC & filling_modes:
             filling_mode = mt5.ORDER_FILLING_IOC
+        elif filling_modes & mt5.ORDER_FILLING_RETURN:
+            filling_mode = mt5.ORDER_FILLING_RETURN
         else:
             raise ValueError("Unsupported filling mode for this symbol.")
 
+        # Validate market prices
+        tick = mt5.symbol_info_tick(symbol)
+        if not tick:
+            raise ValueError(f"Unable to retrieve market price for {symbol}.")
+        current_ask = tick.ask
+        current_bid = tick.bid
+
+        # Determine action based on order type
+        action = mt5.TRADE_ACTION_DEAL if order_type in ["BUY", "SELL"] else mt5.TRADE_ACTION_PENDING
+
+        # Adjust price for pending orders
+        if action == mt5.TRADE_ACTION_PENDING:
+            if not entry_price:
+                raise ValueError("Entry price is required for pending orders.")
+
+            if order_type in ["BUY_LIMIT", "SELL_LIMIT"]:
+                if order_type == "BUY_LIMIT" and entry_price >= current_ask:
+                    raise ValueError(f"Invalid entry price for BUY_LIMIT. Entry price ({entry_price}) must be less than the current Ask ({current_ask}).")
+                if order_type == "SELL_LIMIT" and entry_price <= current_bid:
+                    raise ValueError(f"Invalid entry price for SELL_LIMIT. Entry price ({entry_price}) must be greater than the current Bid ({current_bid}).")
+
+            if order_type in ["BUY_STOP", "SELL_STOP"]:
+                if order_type == "BUY_STOP" and entry_price <= current_ask:
+                    raise ValueError(f"Invalid entry price for BUY_STOP. Entry price ({entry_price}) must be greater than the current Ask ({current_ask}).")
+                if order_type == "SELL_STOP" and entry_price >= current_bid:
+                    raise ValueError(f"Invalid entry price for SELL_STOP. Entry price ({entry_price}) must be less than the current Bid ({current_bid}).")
+
+            price = entry_price
+        else:
+            price = current_ask if order_type == "BUY" else current_bid
+
         # Create trade request
         trade_request = {
-            "action": mt5.TRADE_ACTION_DEAL,
+            "action": action,
             "symbol": symbol,
             "volume": lot_size,
             "type": mt5_order_types[order_type],
-            "price": mt5.symbol_info_tick(symbol).ask if order_type == "BUY" else mt5.symbol_info_tick(symbol).bid,
+            "price": price,
             "sl": stop_loss,
             "tp": tp,
             "deviation": 10,
@@ -65,14 +106,16 @@ def place_trade(symbol, order_type, lot_size, stop_loss, tp):
             "type_filling": filling_mode,
         }
 
+        logging.debug(f"Trade Request: {trade_request}")
         print("Trade Request:", trade_request)
-        logging.debug(f"Placing trade with params - Symbol: {symbol}, Order Type: {order_type}, Lot Size: {lot_size}, Stop Loss: {stop_loss}, Take Profit: {tp}")
-
 
         # Send the trade request
         result = mt5.order_send(trade_request)
+
+        # Log detailed result
         if result.retcode != mt5.TRADE_RETCODE_DONE:
             raise ValueError(f"Trade failed: {result.comment}")
         print(f"Trade successful: {result}")
     finally:
         mt5.shutdown()
+

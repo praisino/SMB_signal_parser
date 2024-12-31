@@ -52,7 +52,7 @@
             <h2>Actions</h2>
             {% if linked_accounts and linked_accounts|length > 0 %}
                 <a href="{{ url_for('general.account_trade', account_id=linked_accounts[0].get('login', 0)) }}" class="button">
-                    Manage Trades
+                    New Trade
                 </a>
             {% else %}
                 <p>No accounts available to manage trades.</p>

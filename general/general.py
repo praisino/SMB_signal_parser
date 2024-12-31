@@ -155,16 +155,17 @@ def confirm_signal():
         if not tick:
             raise ValueError(f"Unable to retrieve market price for {symbol}.")
         market_price = tick.ask
-        print()
+        
 
         # Adjust order type for pending orders
-        if order_type in ["BUY_STOP", "SELL_STOP", "BUY_LIMIT", "SELL_LIMIT"]:
-            if entry_price > market_price:
-                order_type = "BUY_STOP" if order_type.startswith("BUY") else "SELL_STOP"
-            else:
-                order_type = "BUY_LIMIT" if order_type.startswith("BUY") else "SELL_LIMIT"
+        if entry_price > market_price + (market_price * 0.00001):
+            order_type = "BUY_STOP" if order_type.startswith("BUY") else "SELL_LIMIT"
+        elif entry_price < market_price - (market_price * 0.00001):
+            order_type = "BUY_LIMIT" if order_type.startswith("BUY") else "SELL_STOP"
+
 
         # Log trade details
+        logging.debug(f"Adjusted Order Type: {order_type}, Market Price: {market_price}")
         logging.debug(f"Symbol: {symbol}, Order Type: {order_type}, Entry Price: {entry_price}")
         logging.debug(f"Stop Loss: {stop_loss}, Take Profits: {take_profits}")
         logging.debug(f"Number of trades: {number_of_trades}")
@@ -176,7 +177,7 @@ def confirm_signal():
             logging.info(f"Placing trade {i + 1} of {number_of_trades}...")     
             tp = take_profits[i] if i < len(take_profits) else take_profits[-1]
             logging.info(f"order_type: {order_type}, lot_size: {lot_size}, stop_loss: {stop_loss}, tp: {tp}, symbol: {symbol}")
-            place_trade(symbol, order_type, lot_size, stop_loss, tp)
+            place_trade(symbol, order_type, lot_size, stop_loss, tp, entry_price)
 
 
         if enable_break_even:
