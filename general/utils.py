@@ -49,7 +49,8 @@ def fetch_pending_orders():
             "entry_price": order.price_open,
             "stop_loss": order.sl,
             "take_profit": order.tp,
-            "market_entry_difference": order.price_current - order.price_open
+            "market_entry_price": order.price_current,
+            "market_entry_difference": abs(round(order.price_current - order.price_open, 2))
         })
     return pending_orders
 

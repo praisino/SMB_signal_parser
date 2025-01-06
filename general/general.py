@@ -54,7 +54,7 @@ def user_profile():
     if 'user' not in session:
         return redirect(url_for('auth.login'))
 
-    username = session['user']
+    username = session['user'].capitalize()
     user_timezone = session.get('timezone', 'UTC')
     current_time = datetime.now(pytz.timezone(user_timezone))
 

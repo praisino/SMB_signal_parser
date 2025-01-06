@@ -144,8 +144,8 @@
         <!-- Actions -->
         <section>
             <h2>Actions</h2>
-            {% if linked_accounts and linked_accounts|length > 0 %}
-                <a href="{{ url_for('general.account_trade', account_id=linked_accounts[0].get('login', 0)) }}" class="button">
+            {% if account_details and account_details|length > 0 %}
+                <a href="{{ url_for('general.account_trade', account_id=account_details['login']) }}" class="button">
                     New Trade
                 </a>
             {% else %}
@@ -216,45 +216,6 @@
             });
         });
 
-
-
-
-
-
-
-        // // Populate Pending Orders table from socketio /account_info namespace
-        // const pendingOrdersTable = document.getElementById('pending-orders');
-
-        // socket.on('account_info', (data) => {
-        //     pendingOrdersTable.innerHTML = '';
-        //     const row = document.createElement('tr');
-        //     row.innerHTML = `
-        //         <td>${data.pending_orders['symbol']}</td>
-        //         <td>${data.pending_orders['entry_price']}</td>
-        //         <td>${data.pending_orders['stop_loss']}</td>
-        //         <td>${data.pending_orders['take_profits']}</td>
-        //         <td>${data.pending_orders['market_entry_difference']}</td>
-        //     `;
-        //     pendingOrdersTable.appendChild(row);
-        // });
-
-        // // Populate Open Trades table from socketio /account_info namespace
-        // const openTradesTable = document.getElementById('open-trades');
-
-        // socket.on('account_info', (data) => {
-        //     openTradesTable.innerHTML = '';
-        //     const row = document.createElement('tr');
-        //     row.innerHTML = `
-        //         <td>${data.open_trades['symbol']}</td>
-        //         <td>${data.open_trades['volume']}</td>
-        //         <td>${data.open_trades['profit']}</td>
-        //         <td>${data.open_trades['current_price']}</td>
-        //         <td>${data.open_trades['stop_loss']}</td>
-        //         <td>${data.open_trades['take_profits']}</td>
-        //     `;
-        //     openTradesTable.appendChild(row);
-        // });
-        
     </script>
 </body>
 </html>

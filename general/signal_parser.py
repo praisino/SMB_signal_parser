@@ -17,10 +17,15 @@ def clean_signals(signal):
     # Regular expression to match TP or SL followed by a space, digit, and space
     tp_sl_pattern = re.compile(r"(TP|SL)\s+(\d+)\s", flags=re.IGNORECASE)
 
+
     # Remove newlines
     signal = signal.replace('\n', ' ')
     # Remove emojis
     signal = emoji_pattern.sub(r'', signal)
+    # capitalize signal
+    signal = signal.upper()
+    # convert "STOP LOSS" to SL
+    signal = signal.replace("STOP LOSS", "SL")
     # Merge TP or SL with numbers
     signal = tp_sl_pattern.sub(r"\1\2 ", signal)
     # Convert all " :" with ":"

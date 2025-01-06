@@ -37,8 +37,9 @@
         <br><br>
 
         
-        <p>Current Market Price: {{ '{:.4f}'.format(market_price) if market_price else 'N/A' }}</p>
-
+       <label id="current_price">Current Market Price: </label>
+       <span id="current-price"></span>
+       <br><br>
         
         <!-- Entry Price -->
         <label for="entry_price">Entry Price:</label>
@@ -77,6 +78,8 @@
         <button type="submit">Confirm</button>
     </form>
 
+    <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+    <script src="https://cdn.socket.io/4.5.4/socket.io.min.js"></script>
     <script>
         // Add dynamic TP inputs
         document.getElementById('add-tp').addEventListener('click', () => {
@@ -89,6 +92,20 @@
             container.appendChild(newInput);
             container.appendChild(document.createElement('br'));
         });
+
+        // Connect to Socket.IO server
+        const socket = io('/account_info');
+
+        // Fetch current market price
+        const currentPriceElement = document.getElementById('current-price');
+
+        socket.on('account_info', (data) => {
+            currentPriceElement.textContent = data.pending_orders[0]['market_entry_price'];
+        });
+
+
+
+
     </script>
 </body>
 </html>
