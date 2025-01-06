@@ -1,12 +1,16 @@
-from flask import render_template, session, redirect, url_for, request, jsonify, flash
+from flask import render_template, session, redirect, url_for, request, jsonify, flash, copy_current_request_context
 from datetime import datetime
 import pytz
 from . import general_bp
-from .utils import initialize_mt5, get_account_info, get_trades, place_trade
+from .utils import initialize_mt5, get_account_details, fetch_open_trades, fetch_pending_orders, place_trade
 from .signal_parser import parse_signal_with_llm, clean_signals
 import logging
 import MetaTrader5 as mt5
 import traceback
+
+from threading import Thread
+import time
+from socketio_utils import socketio
 
 logging.basicConfig(level=logging.DEBUG)
 
@@ -55,20 +59,33 @@ def user_profile():
     current_time = datetime.now(pytz.timezone(user_timezone))
 
     try:
-        account_info = get_account_info()
-        linked_accounts = [account_info] if account_info else []
+        account_details = get_account_details()
+        
     except Exception as e:
         flash(f"Error retrieving account information: {e}", "danger")
-        linked_accounts = []
+        account_details = []
 
     return render_template(
         'general/user_profile.html',
         username=username,
         current_time=current_time,
-        linked_accounts=linked_accounts,
+        account_details=account_details,
         timezone=user_timezone,
     )
 
+
+def account_info():
+    while True:
+        account_details = get_account_details()
+        open_trades = fetch_open_trades()
+        pending_orders = fetch_pending_orders()
+        socketio.emit('account_info', {'account_details': account_details, 'open_trades': open_trades, 'pending_orders': pending_orders}, namespace='/account_info')
+        time.sleep(2)
+
+@socketio.on('connect', namespace='/account_info')
+def on_connect():
+    logging.info("Client connected to account_info namespace")
+    Thread(target=account_info,daemon=True).start()
 
 @general_bp.route('/account_trade/<int:account_id>', methods=["GET", "POST"])
 def account_trade(account_id):
@@ -78,11 +95,11 @@ def account_trade(account_id):
     try:
         logging.info(f"Accessing /account_trade with account_id: {account_id}")
         logging.info("Fetching account info...")
-        account_info = get_account_info()
+        account_info = get_account_details()
         logging.info(f"Account info retrieved: {account_info}")
 
         logging.info("Fetching trades...")
-        trades = get_trades()
+        trades = fetch_open_trades()
         logging.info(f"Trades retrieved: {trades}")
     except Exception as e:
         flash(f"Error accessing account or trades: {e}", "danger")

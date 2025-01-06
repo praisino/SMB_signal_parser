@@ -5,6 +5,72 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>User Profile</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+    <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+    <script src="https://cdn.socket.io/4.5.4/socket.io.min.js"></script>
+    <style>
+        /* Inline modern styles for quick prototyping; move to styles.css */
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: #f4f4f9;
+        }
+
+        header {
+            background-color: #343a40;
+            color: #ffffff;
+            padding: 1rem;
+            text-align: center;
+        }
+
+        main {
+            padding: 2rem;
+        }
+
+        section {
+            margin-bottom: 2rem;
+            background: #ffffff;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+            padding: 1.5rem;
+        }
+
+        h2 {
+            border-bottom: 2px solid #007bff;
+            padding-bottom: 0.5rem;
+            margin-bottom: 1rem;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 1rem;
+        }
+
+        table th, table td {
+            padding: 0.75rem;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+        }
+
+        table th {
+            background-color: #007bff;
+            color: white;
+        }
+
+        .button {
+            display: inline-block;
+            padding: 0.75rem 1.5rem;
+            background-color: #007bff;
+            color: white;
+            text-decoration: none;
+            border-radius: 5px;
+        }
+
+        .button:hover {
+            background-color: #0056b3;
+        }
+    </style>
 </head>
 <body>
     <header>
@@ -12,42 +78,70 @@
     </header>
 
     <main>
+        <!-- Real-Time Clock -->
         <section>
             <h2>Current Time</h2>
-            <p>{{ current_time.strftime('%Y-%m-%d %H:%M:%S') }} ({{ timezone }})</p>
+            <p id="current-time">{{ current_time.strftime('%Y-%m-%d %H:%M:%S') }} ({{ timezone }})</p>
         </section>
 
+        <!-- Linked Accounts -->
         <section>
-            <h2>Linked Accounts</h2>
-            {% if linked_accounts and linked_accounts|length > 0 %}
-                <table>
-                    <thead>
-                        <tr>
-                            <th>Account Number</th>
-                            <th>Balance</th>
-                            <th>Equity</th>
-                            <th>Leverage</th>
-                            <th>Currency</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for account in linked_accounts %}
-                            <tr>
-                                <td>{{ account.get('login', 'N/A') }}</td>
-                                <td>{{ account.get('balance', 'N/A') }}</td>
-                                <td>{{ account.get('equity', 'N/A') }}</td>
-                                <td>{{ account.get('leverage', 'N/A') }}</td>
-                                <td>{{ account.get('currency', 'N/A') }}</td>
-                            </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            {% else %}
-                <p>No accounts linked. Please ensure your MetaTrader 5 terminal is configured correctly.</p>
-                <a href="{{ url_for('general.link_account_view') }}">Link an Account</a>
-            {% endif %}
-        </section>        
+            <h2>Linked Account</h2>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Account Number</th>
+                        <th>Balance</th>
+                        <th>Equity</th>
+                        <th>Leverage</th>
+                        <th>Currency</th>
+                    </tr>
+                </thead>
+                <tbody id="linked-account">
+                </tbody>
+            </table>
+        </section>
 
+        <!-- Pending Orders -->
+        <section>
+            <h2>Pending Orders</h2>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Symbol</th>
+                        <th>Entry Price</th>
+                        <th>Stop Loss</th>
+                        <th>Take Profit</th>
+                        <th>Market-Entry Difference</th>
+                    </tr>
+                </thead>
+                <tbody id="pending-orders">
+                    <!-- Real-time data will populate here -->
+                </tbody>
+            </table>
+        </section>
+
+        <!-- Open Trades -->
+        <section>
+            <h2>Open Trades</h2>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Symbol</th>
+                        <th>Volume</th>
+                        <th>Profit</th>
+                        <th>Current Price</th>
+                        <th>Stop Loss</th>
+                        <th>Take Profit</th>
+                    </tr>
+                </thead>
+                <tbody id="open-trades">
+                    <!-- Real-time data will populate here -->
+                </tbody>
+            </table>
+        </section>
+
+        <!-- Actions -->
         <section>
             <h2>Actions</h2>
             {% if linked_accounts and linked_accounts|length > 0 %}
@@ -59,5 +153,108 @@
             {% endif %}
         </section>
     </main>
+    <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+    <script src="https://cdn.socket.io/4.5.4/socket.io.min.js"></script>
+    <script>
+        
+       // Real-time clock update in format 'dd-mmm-yyyy hh:mm:ss (Time Zone)'
+        const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+        const currentTime = document.getElementById('current-time');
+        setInterval(() => {
+            currentTime.textContent = new Date().toLocaleString('en-US', { timeZone: timezone });
+        }, 1000);
+
+        // Connect to Socket.IO server
+        const socket = io('/account_info');
+        
+        // Populate Linked Account table from socketio /account_info namespace
+        const linkedAccountTable = document.getElementById('linked-account');
+
+        socket.on('account_info', (data) => {
+            linkedAccountTable.innerHTML = '';
+            const row = document.createElement('tr');
+            row.innerHTML = `
+                <td>${data.account_details['login']}</td>
+                <td>${data.account_details['balance']}</td>
+                <td>${data.account_details['equity']}</td>
+                <td>${data.account_details['leverage']}</td>
+                <td>${data.account_details['currency']}</td>
+            `;
+            linkedAccountTable.appendChild(row);
+        });
+
+        const pendingOrdersTable = document.getElementById('pending-orders');
+        socket.on('account_info', (data) => {
+            pendingOrdersTable.innerHTML = '';
+            data.pending_orders.forEach((order) => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${order.symbol}</td>
+                    <td>${order.entry_price}</td>
+                    <td>${order.stop_loss}</td>
+                    <td>${order.take_profit}</td>
+                    <td>${order.market_entry_difference}</td>
+                `;
+                pendingOrdersTable.appendChild(row);
+            });
+        });
+
+        const openTradesTable = document.getElementById('open-trades');
+        socket.on('account_info', (data) => {
+
+            openTradesTable.innerHTML = '';
+            data.open_trades.forEach((trade) => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${trade.symbol}</td>
+                    <td>${trade.volume}</td>
+                    <td>${trade.profit}</td>
+                    <td>${trade.current_price}</td>
+                    <td>${trade.stop_loss}</td>
+                `;
+                openTradesTable.appendChild(row);
+            });
+        });
+
+
+
+
+
+
+
+        // // Populate Pending Orders table from socketio /account_info namespace
+        // const pendingOrdersTable = document.getElementById('pending-orders');
+
+        // socket.on('account_info', (data) => {
+        //     pendingOrdersTable.innerHTML = '';
+        //     const row = document.createElement('tr');
+        //     row.innerHTML = `
+        //         <td>${data.pending_orders['symbol']}</td>
+        //         <td>${data.pending_orders['entry_price']}</td>
+        //         <td>${data.pending_orders['stop_loss']}</td>
+        //         <td>${data.pending_orders['take_profits']}</td>
+        //         <td>${data.pending_orders['market_entry_difference']}</td>
+        //     `;
+        //     pendingOrdersTable.appendChild(row);
+        // });
+
+        // // Populate Open Trades table from socketio /account_info namespace
+        // const openTradesTable = document.getElementById('open-trades');
+
+        // socket.on('account_info', (data) => {
+        //     openTradesTable.innerHTML = '';
+        //     const row = document.createElement('tr');
+        //     row.innerHTML = `
+        //         <td>${data.open_trades['symbol']}</td>
+        //         <td>${data.open_trades['volume']}</td>
+        //         <td>${data.open_trades['profit']}</td>
+        //         <td>${data.open_trades['current_price']}</td>
+        //         <td>${data.open_trades['stop_loss']}</td>
+        //         <td>${data.open_trades['take_profits']}</td>
+        //     `;
+        //     openTradesTable.appendChild(row);
+        // });
+        
+    </script>
 </body>
 </html>

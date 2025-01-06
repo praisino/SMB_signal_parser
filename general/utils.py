@@ -6,17 +6,52 @@ def initialize_mt5():
         logging.error(f"MT5 Initialization failed: {mt5.last_error()}")
         raise RuntimeError("MT5 Initialization failed.")
 
-def get_account_info():
+def get_account_details():
     initialize_mt5()
-    account_info = mt5.account_info()._asdict() if mt5.account_info() else {}
+    account_details = mt5.account_info()._asdict() if mt5.account_info() else {}
     mt5.shutdown()
-    return account_info
+    return account_details
 
-def get_trades():
+def fetch_open_trades():
+    """
+    Fetch open trades for the currently logged-in account.
+    """
     initialize_mt5()
     trades = mt5.positions_get()
-    mt5.shutdown()
-    return [trade._asdict() for trade in trades] if trades else []
+    if trades is None:
+        raise Exception("Failed to fetch open trades.")
+    
+    open_trades = []
+    for trade in trades:
+        open_trades.append({
+            "symbol": trade.symbol,
+            "volume": trade.volume,
+            "profit": trade.profit,
+            "current_price": trade.price_current,
+            "stop_loss": trade.sl,
+            "take_profit": trade.tp,
+        })
+    return open_trades
+
+def fetch_pending_orders():
+    """
+    Fetch pending orders for the currently logged-in account.
+    """
+    initialize_mt5()
+    orders = mt5.orders_get()
+    if orders is None:
+        raise Exception("Failed to fetch pending orders.")
+    
+    pending_orders = []
+    for order in orders:
+        pending_orders.append({
+            "symbol": order.symbol,
+            "entry_price": order.price_open,
+            "stop_loss": order.sl,
+            "take_profit": order.tp,
+            "market_entry_difference": order.price_current - order.price_open
+        })
+    return pending_orders
 
 def place_trade(symbol, order_type, lot_size, stop_loss, tp, entry_price=None):
     """
