@@ -1,6 +1,7 @@
 import json
 import re
 
+
 def clean_signals(signal):
     # Regular expression to match emojis
     emoji_pattern = re.compile(
@@ -10,31 +11,32 @@ def clean_signals(signal):
         "\U0001F680-\U0001F6FF"  # transport & map symbols
         "\U0001F1E0-\U0001F1FF"  # flags (iOS)
         "\U00002702-\U000027B0"  # Dingbats
-        "\U000024C2-\U0001F251" 
+        "\U000024C2-\U0001F251"
         "]+", flags=re.UNICODE
     )
 
     # Regular expression to match TP or SL followed by a space, digit, and space
     tp_sl_pattern = re.compile(r"(TP|SL)\s+(\d+)\s", flags=re.IGNORECASE)
 
-
     # Remove newlines
     signal = signal.replace('\n', ' ')
     # Remove emojis
     signal = emoji_pattern.sub(r'', signal)
-    # capitalize signal
+    # Remove all symbols except alphanumeric characters, spaces, and '.'
+    signal = re.sub(r"[^a-zA-Z0-9\s.]", "", signal)
+    # Capitalize signal
     signal = signal.upper()
-    # convert "STOP LOSS" to SL
+    # Convert "STOP LOSS" to SL
     signal = signal.replace("STOP LOSS", "SL")
     # Merge TP or SL with numbers
     signal = tp_sl_pattern.sub(r"\1\2 ", signal)
     # Convert all " :" with ":"
     signal = signal.replace(":", "")
-    # Convert all "TP1 " "TP2 " or anything with "TPx " with "TP " using re
-    signal = re.sub(r"TP[1-9] ", "TP ", signal)  
-    # Convert all "  " with " "
+    # Convert all "TP1 ", "TP2 ", or anything with "TPx " to "TP " using re
+    signal = re.sub(r"TP[1-9] ", "TP ", signal)
+    # Replace double spaces with a single space
     signal = signal.replace("  ", " ")
-    # Convert all "TP " with "TP" and "SL " with "SL"
+    # Convert all "TP " to "TP" and "SL " to "SL"
     signal = signal.replace("TP ", "TP").replace("SL ", "SL")
     # Convert all text with "stop loss" regardless of capitalization to "SL"
     signal = signal.lower().replace("stop loss", "SL")
@@ -42,6 +44,7 @@ def clean_signals(signal):
     signal = signal.lower().replace("take profit", "TP")
 
     return signal
+
 
 def parse_signal_with_llm(cleaned_signal):
     # Define known instruments and their mappings

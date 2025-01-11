@@ -2,7 +2,7 @@ from flask import render_template, session, redirect, url_for, request, jsonify,
 from datetime import datetime
 import pytz
 from . import general_bp
-from .utils import initialize_mt5, get_account_details, fetch_open_trades, fetch_pending_orders, place_trade
+from .utils import initialize_mt5, get_account_details, fetch_open_trades, fetch_pending_orders, place_trade, modify_order
 from .signal_parser import parse_signal_with_llm, clean_signals
 import logging
 import MetaTrader5 as mt5
@@ -86,6 +86,38 @@ def account_info():
 def on_connect():
     logging.info("Client connected to account_info namespace")
     Thread(target=account_info,daemon=True).start()
+
+
+# def market_price(symbol):
+#     while True:
+#         tick = mt5.symbol_info_tick(symbol)
+#         if tick:
+#             socketio.emit('market_price', {'symbol': symbol, 'price': tick.ask}, namespace='/market_price')
+#         time.sleep(2)
+
+# @socketio.on('connect', namespace='/market_price')
+# def on_connect(data):
+#     symbol = data['symbol']
+#     logging.info("Client connected to market_price namespace")
+#     Thread(target=market_price, args=(symbol), daemon=True).start()
+
+def fetch_market_price(symbol):
+    while True:
+        # Fetch market price from MetaTrader 5 or your trading API
+        tick = mt5.symbol_info_tick(symbol)
+        if tick:
+            current_price = tick.ask  # Use `tick.bid` or other price data as needed
+            socketio.emit('market_price', {'symbol': symbol, 'price': current_price}, namespace='/market_price')
+        time.sleep(2)  # Adjust the interval based on your requirements
+
+@socketio.on('subscribe_to_market_price', namespace='/market_price')
+def handle_market_price_subscription(data):
+    symbol = data.get('symbol')
+    if symbol:
+        logging.info(f"Client subscribed to market price updates for symbol: {symbol}")
+        Thread(target=fetch_market_price, args=(symbol,), daemon=True).start()
+
+
 
 @general_bp.route('/account_trade/<int:account_id>', methods=["GET", "POST"])
 def account_trade(account_id):
@@ -216,3 +248,68 @@ def confirm_signal():
         mt5.shutdown()
 
     return redirect(url_for("general.user_profile", account_id=request.form.get("account_id")))
+
+
+
+@general_bp.route('/manage_order/<int:ticket_id>', methods=["GET", "POST"])
+def manage_order(ticket_id):
+    if request.method == "POST":
+        # Handle form submission for trade management
+        # (e.g., update stop loss and take profit)
+        stop_loss = request.form.get("stop_loss")
+        take_profit = request.form.get("take_profit")
+        volume = request.form.get("volume")
+
+        # Update stop loss and take profit
+        modify_order(ticket_id, SL=stop_loss, TP=take_profit, volume=volume)
+        
+        flash("Trade updated successfully!", "success")
+        return redirect (url_for('general.user_profile'))
+        
+    else:
+        # Render the trade management page
+        order = mt5.orders_get(ticket=ticket_id)
+        print("Order: ", order)
+        if order is None:
+            flash("Trade not found.", "danger")
+            return redirect (url_for('general.user_profile'))
+        else:
+            return render_template('general/manage_order.html', order=order)
+        
+
+
+# Handle Close order
+@general_bp.route('/close_order/<string:symbol>/<int:ticket_id>', methods=["GET"])
+def close_order(symbol, ticket_id):
+   # Ensure connection to MetaTrader 5 is active
+    if not mt5.initialize():
+        print("Failed to initialize MetaTrader 5.")
+        return
+
+    # Request the order by ticket ID
+    order = mt5.orders_get(ticket=ticket_id)
+
+    if order is None or len(order) == 0:
+        print(f"Order with ticket ID {ticket_id} not found.")
+        return
+
+    # Check if the order is still pending (status: ORDER_STATE_PENDING)
+    if order[0].type == mt5.ORDER_TYPE_BUY_LIMIT or order[0].type == mt5.ORDER_TYPE_SELL_LIMIT or order[0].type == mt5.ORDER_TYPE_BUY_STOP or order[0].type == mt5.ORDER_TYPE_SELL_STOP:
+        # Create an order to close the pending trade (by sending a "delete" request for pending order)
+        request = {
+            "action": mt5.TRADE_ACTION_REMOVE,
+            "symbol": symbol,
+            "order": ticket_id,
+        }
+
+        # Send the request to close the pending order
+        result = mt5.order_send(request)
+
+        if result.retcode != mt5.TRADE_RETCODE_DONE:
+            print(f"Failed to close pending order. Error: {result.comment}")
+        else:
+            print(f"Pending order with ticket ID {ticket_id} closed successfully.")
+    else:
+        print("The order is not pending, cannot be closed.")
+
+    return redirect(url_for('general.user_profile'))

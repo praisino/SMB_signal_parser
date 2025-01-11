@@ -93,17 +93,34 @@
             container.appendChild(document.createElement('br'));
         });
 
-        // Connect to Socket.IO server
-        const socket = io('/account_info');
+        // // Fetch current market price for parsed_data.instrument
+        // const currentPriceElement = document.getElementById('current-price');
+        // const socket = io('/market_price');
 
-        // Fetch current market price
-        const currentPriceElement = document.getElementById('current-price');
+        // // Subscribe to market price updates
+        // const instrument = "{{ parsed_data.instrument }}"; // Instrument passed from Flask
+        // socket.emit('market_price', { symbol: instrument });
 
-        socket.on('account_info', (data) => {
-            currentPriceElement.textContent = data.pending_orders[0]['market_entry_price'];
+        // // Update current price element with market price
+        // socket.on('market_price', (data) => {
+        //     if (data.symbol === instrument) {
+        //         currentPriceElement.textContent = data.price;
+        //     }
+        // });
+
+        const socket = io.connect(window.location.origin + '/market_price');
+
+        // Subscribe to market price updates
+        const instrument = "{{ parsed_data.instrument }}"; // Instrument passed from Flask
+        socket.emit('subscribe_to_market_price', { symbol: instrument });
+
+        // Update the current price on receiving a price update
+        socket.on('market_price', (data) => {
+            if (data.symbol === instrument) {
+                const currentPriceElement = document.getElementById('current-price');
+                currentPriceElement.textContent = data.price.toFixed(4); // Format as needed
+            }
         });
-
-
 
 
     </script>

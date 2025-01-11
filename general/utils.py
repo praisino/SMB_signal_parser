@@ -24,9 +24,10 @@ def fetch_open_trades():
     open_trades = []
     for trade in trades:
         open_trades.append({
+            "ticket": trade.ticket,
             "symbol": trade.symbol,
             "volume": trade.volume,
-            "profit": trade.profit,
+            "profit": round(trade.profit, 2),
             "current_price": trade.price_current,
             "stop_loss": trade.sl,
             "take_profit": trade.tp,
@@ -45,12 +46,15 @@ def fetch_pending_orders():
     pending_orders = []
     for order in orders:
         pending_orders.append({
+            "ticket": order.ticket,
             "symbol": order.symbol,
             "entry_price": order.price_open,
             "stop_loss": order.sl,
             "take_profit": order.tp,
             "market_entry_price": order.price_current,
-            "market_entry_difference": abs(round(order.price_current - order.price_open, 2))
+            "market_entry_difference": abs(round(order.price_current - order.price_open, 2)),
+            "close": "", # Placeholder for close column
+            "manage": "" # Placeholder for manage column
         })
     return pending_orders
 
@@ -154,4 +158,57 @@ def place_trade(symbol, order_type, lot_size, stop_loss, tp, entry_price=None):
         print(f"Trade successful: {result}")
     finally:
         mt5.shutdown()
+
+def modify_order(ticket_id, SL, TP, volume):
+    # Ensure the MetaTrader 5 terminal is initialized
+    if not mt5.initialize():
+        print("Failed to initialize MetaTrader 5.")
+        return
+
+    # Request the order by ticket ID
+    orders = mt5.orders_get(ticket=ticket_id)
+
+    if orders is None or len(orders) == 0:
+        print(f"Order with ticket ID {ticket_id} not found.")
+        mt5.shutdown()
+        return
+
+    order = orders[0]
+
+    # Only modify pending orders (BUY LIMIT, SELL LIMIT, BUY STOP, SELL STOP)
+    if order.type in [mt5.ORDER_TYPE_BUY_LIMIT, mt5.ORDER_TYPE_SELL_LIMIT, mt5.ORDER_TYPE_BUY_STOP, mt5.ORDER_TYPE_SELL_STOP]:
+        # Create a request to modify the pending order with new SL and TP
+        request = {
+            "action": mt5.TRADE_ACTION_MODIFY,
+            "symbol": order.symbol,
+            "order": ticket_id,
+            "sl": float(SL),
+            "tp": float(TP),
+            "price": order.price_open,  # Keep the same price of the pending order
+            "type": order.type,
+            "volume": float(volume),
+            "deviation": 10,  # You can adjust the deviation value
+            "magic": order.magic,
+            "comment": order.comment,
+            "type_filling": order.type_filling,
+            "type_time": order.type_time
+        }
+
+        print("Request to modify order:", request)
+
+        # Send the request to modify the pending order
+        result = mt5.order_send(request)
+
+         # Check if the result is None and handle it
+        if result is None:
+            print(f"Failed to modify order {ticket_id}. No result returned.")
+        else:
+            if result.retcode != mt5.TRADE_RETCODE_DONE:
+                print(f"Failed to update order. Error: {result.comment}")
+            else:
+                print(f"Order {ticket_id} updated successfully. SL: {SL}, TP: {TP}")
+    else:
+        print("The order is not a pending order and cannot be updated.")
+    
+    return result
 

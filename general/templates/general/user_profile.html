@@ -113,6 +113,8 @@
                         <th>Stop Loss</th>
                         <th>Take Profit</th>
                         <th>Market-Entry Difference</th>
+                        <th>Close</th>
+                        <th>Manage</th>
                     </tr>
                 </thead>
                 <tbody id="pending-orders">
@@ -133,6 +135,8 @@
                         <th>Current Price</th>
                         <th>Stop Loss</th>
                         <th>Take Profit</th>
+                        <th>Close</th>
+                        <th>Manage</th>
                     </tr>
                 </thead>
                 <tbody id="open-trades">
@@ -194,6 +198,12 @@
                     <td>${order.stop_loss}</td>
                     <td>${order.take_profit}</td>
                     <td>${order.market_entry_difference}</td>
+                    <td>
+                        <button type="button"><a href="/close_order/${order.symbol}/${order.ticket}">Close</a></button>
+                    </td>
+                    <td>
+                        <button type="button"><a href="/manage_order/${order.ticket}">Manage</a></button>
+                    </td>
                 `;
                 pendingOrdersTable.appendChild(row);
             });
@@ -211,6 +221,19 @@
                     <td>${trade.profit}</td>
                     <td>${trade.current_price}</td>
                     <td>${trade.stop_loss}</td>
+                    <td>${trade.take_profit}</td>
+                    <td>
+                        <form method="POST" action="/close_trade">
+                            <input type="hidden" name="ticket_id" value="${trade.ticket}">
+                            <button type="submit">Close</button>
+                        </form>
+                    </td>
+                    <td>
+                        <form method="POST" action="/manage_trade">
+                            <input type="hidden" name="ticket_id" value="${trade.ticket}">
+                            <button type="submit">Manage</button>
+                        </form>
+                    </td>
                 `;
                 openTradesTable.appendChild(row);
             });

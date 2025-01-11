@@ -1,0 +1,17 @@
+<!-- manage_order.html -->
+<h2>Manage order</h2>
+<form method="POST">
+    <input type="hidden" name="ticket_id" value="{{ order[0].ticket }}">
+
+    <label for="stop_loss">Volume:</label>
+    <input type="number" id="volume" name="volume" step="0.01" value="{{ order[0].volume_current }}">
+    <br>
+    <label for="stop_loss">Stop Loss:</label>
+    <input type="number" id="stop_loss" name="stop_loss" step="0.0001" value="{{ order[0].sl }}">
+    <br>
+    <label for="take_profit">Take Profit:</label>
+    <input type="number" id="take_profit" name="take_profit" step="0.0001" value="{{ order[0].tp }}">
+    
+    <br>
+    <button type="submit">Update</button>
+</form>
