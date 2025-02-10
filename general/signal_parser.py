@@ -1,5 +1,6 @@
 import json
 import re
+import MetaTrader5 as mt5
 
 
 def clean_signals(signal):
@@ -96,16 +97,18 @@ def parse_signal_with_llm(cleaned_signal):
             break
 
     # Extract entry prices (before SL or TP)
-    entry_match = re.findall(r'\d+\.?\d*', cleaned_signal.split("SL")[0])
-    if entry_match:
-        entries = list(map(float, entry_match))
+    entry_prices = re.findall(r'\d+', cleaned_signal.split('sl')[0].split('tp')[0])
+    print(entry_prices)
+    if entry_prices:
+        entries = list(map(float, entry_prices))
         if len(entries) > 1:
             if data["order_type"] == "BUY":
                 data["entry_price"] = max(entries[:2])
             elif data["order_type"] == "SELL":
                 data["entry_price"] = min(entries[:2])
         else:
-            data["entry_price"] = entries[:1]
+            data["entry_price"] = entries[0]
+    print(data["entry_price"])
 
     # Extract stop loss (SL)
     sl_match = re.search(r'SL\d+\.?\d*', cleaned_signal, re.IGNORECASE)
@@ -123,5 +126,21 @@ def parse_signal_with_llm(cleaned_signal):
 
     # Remove duplicate take profits
     data["take_profits"] = list(dict.fromkeys(data["take_profits"]))
+
+    # Update data['order_type'] based on mt5.symbol_info_tick(symbol)
+    symbol = data['instrument']
+
+    mt5.initialize()
+    tick = mt5.symbol_info_tick(symbol)
+    if not tick:
+        raise ValueError(f"Unable to retrieve market price for {symbol}.")
+    market_price = tick.ask
+    
+
+    # Adjust order type for pending orders
+    if data['entry_price'] > market_price + (market_price * 0.00001):
+        data['order_type'] = "BUY_STOP" if data['order_type'].startswith("BUY") else "SELL_LIMIT"
+    elif data['entry_price'] < market_price - (market_price * 0.00001):
+        data['order_type'] = "BUY_LIMIT" if data['order_type'].startswith("BUY") else "SELL_STOP"
 
     return data

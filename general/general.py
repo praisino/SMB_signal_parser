@@ -2,11 +2,12 @@ from flask import render_template, session, redirect, url_for, request, jsonify,
 from datetime import datetime
 import pytz
 from . import general_bp
-from .utils import initialize_mt5, get_account_details, fetch_open_trades, fetch_pending_orders, place_trade, modify_order
+from .utils import initialize_mt5, get_account_details, fetch_open_trades, fetch_pending_orders, place_trade, modify_order, add_group_order, get_group_order, get_group_order_count, manage_live_trades
 from .signal_parser import parse_signal_with_llm, clean_signals
 import logging
 import MetaTrader5 as mt5
 import traceback
+from config import redis_client
 
 from threading import Thread
 import time
@@ -46,6 +47,7 @@ def link_account_view():
 
     # Already logged in
     flash("Already logged in to MetaTrader 5!", "success")
+    Thread(target=manage_live_trades, daemon=True).start()
     return redirect(url_for('general.user_profile'))
 
 
@@ -64,6 +66,10 @@ def user_profile():
     except Exception as e:
         flash(f"Error retrieving account information: {e}", "danger")
         account_details = []
+    
+
+
+
 
     return render_template(
         'general/user_profile.html',
@@ -87,19 +93,6 @@ def on_connect():
     logging.info("Client connected to account_info namespace")
     Thread(target=account_info,daemon=True).start()
 
-
-# def market_price(symbol):
-#     while True:
-#         tick = mt5.symbol_info_tick(symbol)
-#         if tick:
-#             socketio.emit('market_price', {'symbol': symbol, 'price': tick.ask}, namespace='/market_price')
-#         time.sleep(2)
-
-# @socketio.on('connect', namespace='/market_price')
-# def on_connect(data):
-#     symbol = data['symbol']
-#     logging.info("Client connected to market_price namespace")
-#     Thread(target=market_price, args=(symbol), daemon=True).start()
 
 def fetch_market_price(symbol):
     while True:
@@ -148,7 +141,9 @@ def account_trade(account_id):
             try:
                 logging.info("Parsing signal...")
                 parsed_data = parse_signal_with_llm(clean_signals(signal_text))
-                logging.info(f"Parsed data: {parsed_data}")
+
+                # Log the parsed data
+                logging.info(f"Parsed data: {parsed_data}") 
 
                 # Render the confirmation page with parsed data
                 return render_template(
@@ -157,7 +152,7 @@ def account_trade(account_id):
                     parsed_data=parsed_data,
                     default_lot_size=request.form.get("default_lot_size", 0.01),
                     number_of_trades=request.form.get("number_of_trades", 1),
-                    enable_break_even="enable_break_even" in request.form,
+                    sl_management="sl_management" in request.form,
                 )
             except ValueError as e:
                 logging.error(f"Error parsing signal: {e}")
@@ -188,10 +183,10 @@ def confirm_signal():
         take_profits = [float(tp) for tp in take_profits if tp]
         lot_size = float(request.form.get("lot_size", 0.01))
         number_of_trades = int(request.form.get("number_of_trades", 1))
-        enable_break_even = request.form.get("enable_break_even") == "on"
+        sl_management = request.form.get("sl_management")
 
         # Print form data for debugging
-        print(f"Symbol: {symbol}, Order Type: {order_type}, Entry Price: {entry_price}, Stop Loss: {stop_loss}, Take Profits: {take_profits}, Lot Size: {lot_size}, Number of Trades: {number_of_trades}, Enable Break Even: {enable_break_even}")
+        print(f"Symbol: {symbol}, Order Type: {order_type}, Entry Price: {entry_price}, Stop Loss: {stop_loss}, Take Profits: {take_profits}, Lot Size: {lot_size}, Number of Trades: {number_of_trades}, SL Management: {sl_management}")
 
         # Ensure symbol is available and visible
         symbol_info = mt5.symbol_info(symbol)
@@ -220,17 +215,53 @@ def confirm_signal():
         logging.debug(f"Number of trades: {number_of_trades}")
         logging.debug(f"Take Profits: {take_profits}, Type: {type(take_profits)}")
 
+        # Create trade group
+        group_id = f"{symbol}_{order_type}_{entry_price}"
+        group_data = {
+            "group_id": group_id,
+            "status": "pending",
+            "no_of_trades": 0,
+            "symbol": symbol,
+            "order_type": order_type,
+            "entry_price": entry_price,
+            "lot_size": lot_size,
+            "stop_loss": stop_loss,
+            "take_profits": take_profits,
+            "tickets": []
+        }
 
         # Place trades
         for i in range(number_of_trades):
             logging.info(f"Placing trade {i + 1} of {number_of_trades}...")     
             tp = take_profits[i] if i < len(take_profits) else take_profits[-1]
             logging.info(f"order_type: {order_type}, lot_size: {lot_size}, stop_loss: {stop_loss}, tp: {tp}, symbol: {symbol}")
-            place_trade(symbol, order_type, lot_size, stop_loss, tp, entry_price)
+            ticket_id = place_trade(symbol, order_type, lot_size, stop_loss, tp, entry_price)
+            group_data["tickets"].append(ticket_id)
+            logging.info(f"Ticket ID: {ticket_id}")
+
+        # Update group data
+        group_data["no_of_trades"] = number_of_trades
+        
+        # stop losses should adjust based on sl_management option
+        if sl_management == "break_even_advance":
+            group_data["stop_losses"] = [group_data['stop_loss'], group_data['entry_price']] + group_data['take_profits'][:-1]
+        elif sl_management == "break_even_basic":
+            group_data["stop_losses"] = group_data['stop_losses'] = [group_data['stop_loss']]+[group_data['entry_price']]*(group_data['no_of_trades']-1)
+        else:
+            group_data["stop_losses"] = [group_data['stop_loss']]*group_data['no_of_trades']
 
 
-        if enable_break_even:
-            flash("Break Even enabled: Stop Loss will adjust as Take Profits are hit.", "info")
+
+        # Save group data
+        add_group_order(group_id, group_data)
+
+
+        # Preview group data
+        logging.info(f"Group data from db: {get_group_order(group_id)}")
+        logging.info(f"Group data count: {get_group_order_count(group_id)}")
+        logging.info(f"Group Data: {group_data}")
+
+
 
         flash("Trades placed successfully!", "success")
         return redirect(url_for("general.user_profile", account_id=account_id))
@@ -248,7 +279,6 @@ def confirm_signal():
         mt5.shutdown()
 
     return redirect(url_for("general.user_profile", account_id=request.form.get("account_id")))
-
 
 
 @general_bp.route('/manage_order/<int:ticket_id>', methods=["GET", "POST"])
@@ -276,7 +306,6 @@ def manage_order(ticket_id):
         else:
             return render_template('general/manage_order.html', order=order)
         
-
 
 # Handle Close order
 @general_bp.route('/close_order/<string:symbol>/<int:ticket_id>', methods=["GET"])
@@ -313,3 +342,5 @@ def close_order(symbol, ticket_id):
         print("The order is not pending, cannot be closed.")
 
     return redirect(url_for('general.user_profile'))
+
+

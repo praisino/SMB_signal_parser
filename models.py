@@ -14,12 +14,23 @@ class User(db.Model):
     agree_terms = db.Column(db.Boolean, nullable=False, default=False)
     consent_reach = db.Column(db.Boolean, nullable=False, default=False)
     password_hash = db.Column(db.String(128), nullable=False)
+    
 
     def set_password(self, password):
         self.password_hash = generate_password_hash(password)
 
     def check_password(self, password):
         return check_password_hash(self.password_hash, password)
+
+
+# New model for storing group orders
+class GroupOrder(db.Model):
+    __tablename__ = 'group_orders'
+    id = db.Column(db.Integer, primary_key=True)
+    group_id = db.Column(db.String(80), nullable=False)
+    order_data = db.Column(db.Text, nullable=False)  # Store JSON string or serialized data
+    created_at = db.Column(db.DateTime, nullable=False, default=db.func.now())
+
 
 # This function will be used to create the database tables if they don't exist
 def init_db():

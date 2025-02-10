@@ -68,11 +68,13 @@
         <input type="number" id="number_of_trades" name="number_of_trades" min="1" value="{{ number_of_trades }}" required>
         <br><br>
         
-        <!-- Break Even Option -->
-        <label>
-            <input type="checkbox" name="enable_break_even" {% if enable_break_even %}checked{% endif %}>
-            Enable Break Even when TP Hits
-        </label>
+        <!-- Break Even Dropdown options: "None", "Break Even Basic", "Break Even Advance" -->
+        <label for="sl_management">SL Management Type:</label>
+        <select id="sl_management" name="sl_management" required>
+            <option value="Default" selected="selected">Default</option>
+            <option value="break_even_basic">Break Even Basic</option>
+            <option value="break_even_advance">Break Even Advance</option>
+        </select>
         <br><br>
         
         <button type="submit">Confirm</button>

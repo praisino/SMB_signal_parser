@@ -7,6 +7,7 @@ from general import general_bp
 # from mt5 import mt5_bp
 from models import db
 from socketio_utils import socketio
+from flask_migrate import Migrate
 
 def create_app():
     # Create the Flask app instance
@@ -22,6 +23,7 @@ def create_app():
 
     # Initialize the db with the app
     db.init_app(app)
+    Migrate(app, db)
     socketio.init_app(app)
 
     # Register blueprints for the different components of the app
@@ -36,7 +38,10 @@ app = create_app()
 
 if __name__ == '__main__':
     with app.app_context():
+        try:
+            db.create_all()
+        except Exception as e:
+            app.logger.error(f"Error initializing database: {e}")
 
-        db.create_all()  # Create tables based on the models
     # Run the app in debug mode
     socketio.run(app, debug=True)

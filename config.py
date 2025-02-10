@@ -12,3 +12,8 @@ class Config:
     
     # Disable the modification tracking feature to avoid overhead
     SQLALCHEMY_TRACK_MODIFICATIONS = False
+    
+    # Disable the check_same_thread feature for SQLite
+    SQLALCHEMY_ENGINE_OPTIONS = {"check_same_thread": False}
+
+
