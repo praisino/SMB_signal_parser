@@ -14,6 +14,7 @@ class Config:
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     
     # Disable the check_same_thread feature for SQLite
-    SQLALCHEMY_ENGINE_OPTIONS = {"check_same_thread": False}
+    SQLALCHEMY_ENGINE_OPTIONS = {"connect_args": {"check_same_thread": False}}
+
 
 

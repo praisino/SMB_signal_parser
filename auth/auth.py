@@ -74,7 +74,7 @@ def login():
         
         # Invalid credentials
         flash('Invalid credentials, please try again.', 'danger')
-
+    
     return render_template('auth/login.html')
 
 # Logout route

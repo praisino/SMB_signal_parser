@@ -7,48 +7,89 @@ from .signal_parser import parse_signal_with_llm, clean_signals
 import logging
 import MetaTrader5 as mt5
 import traceback
-from config import redis_client
 
 from threading import Thread
 import time
 from socketio_utils import socketio
+import os
+import subprocess
+import winreg
 
 logging.basicConfig(level=logging.DEBUG)
 
+def get_mt5_install_path():
+    # Try common install locations first (faster)
+    possible_paths = [
+        os.path.expandvars(r"%APPDATA%\MetaTrader 5"),
+        r"C:\Program Files\MetaTrader 5",
+        r"C:\Program Files (x86)\MetaTrader 5"
+    ]
+    for p in possible_paths:
+        if os.path.exists(p):
+            return p
+    # Fallback to registry search if not found above
+    try:
+        with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\MetaQuotes\MetaTrader 5") as key:
+            path, _ = winreg.QueryValueEx(key, "InstallPath")
+            if os.path.exists(path):
+                return path
+    except Exception:
+        pass
+    return None
+
 @general_bp.route('/link_account', methods=['GET', 'POST'])
-def link_account_view():
-    # Check if MT5 is initialized
-    if not mt5.initialize():
-        error_code, error_desc = mt5.last_error()
-        logging.error(f"MT5 Initialization failed: {error_code}, {error_desc}")
-        flash("MetaTrader 5 initialization failed. Please check your installation and try again.", "error")
-        return redirect(url_for('general.user_profile'))
+def link_account():
+    if request.method == 'POST':
+        login = request.form.get('login')
+        password = request.form.get('password')
+        server = request.form.get('server')
 
-    # Check if already logged in
-    account_info = mt5.account_info()
-    if account_info is None or not account_info.login:
-        if request.method == 'POST':
-            # Get login credentials from the form
-            login = request.form.get('login')
-            password = request.form.get('password')
-            server = request.form.get('server')
-
-            # Attempt to log in to MT5
-            if not mt5.login(login=int(login), password=password, server=server):
-                error_code, error_desc = mt5.last_error()
-                logging.error(f"MT5 Login failed: {error_code}, {error_desc}")
-                flash(f"Failed to log in to MetaTrader 5: {error_desc}", "error")
-            else:
-                flash("Successfully logged in to MetaTrader 5!", "success")
-                return redirect(url_for('general.user_profile'))
-        else:
-            # Render login form if not logged in
+        if not (login and password and server):
+            flash("All fields are required.", "error")
             return render_template('general/link_account.html')
 
-    # Already logged in
-    flash("Already logged in to MetaTrader 5!", "success")
-    Thread(target=manage_live_trades, daemon=True).start()
-    return redirect(url_for('general.user_profile'))
+        mt5_default_path = get_mt5_install_path()
+        if not mt5_default_path:
+            flash("MetaTrader 5 installation not found.", "error")
+            return render_template('general/link_account.html')
+
+        mt5_config_path = os.path.join(mt5_default_path, "config")
+        terminal_ini_path = os.path.join(mt5_config_path, "terminal.ini")
+        os.makedirs(mt5_config_path, exist_ok=True)
+
+        ini_content = f"""[Common]
+Login={login}
+Password={password}
+Server={server}
+AlgoTrading=1
+WebRequestAllowURLs=https://api.myservice.com,https://another.api
+
+[Experts]
+AllowLiveTrading=1
+AllowDllImport=1
+Enabled=1
+"""
+
+        with open(terminal_ini_path, "w") as f:
+            f.write(ini_content)
+
+        terminal_exe = os.path.join(mt5_default_path, "terminal64.exe")
+        if not os.path.exists(terminal_exe):
+            terminal_exe = os.path.join(mt5_default_path, "terminal.exe")
+        if not os.path.exists(terminal_exe):
+            flash("MetaTrader 5 terminal executable not found.", "error")
+            return render_template('general/link_account.html')
+
+        try:
+            subprocess.Popen([terminal_exe, "/config:config\\terminal.ini"], cwd=mt5_default_path)
+            flash("MetaTrader 5 launched with your credentials.", "success")
+        except Exception as e:
+            flash(f"Failed to launch MetaTrader 5: {e}", "error")
+            return render_template('general/link_account.html')
+
+        return redirect(url_for('general.user_profile'))
+
+    return render_template('general/link_account.html')
 
 
 @general_bp.route('/user_profile')
@@ -62,6 +103,7 @@ def user_profile():
 
     try:
         account_details = get_account_details()
+        print(account_details)
         
     except Exception as e:
         flash(f"Error retrieving account information: {e}", "danger")

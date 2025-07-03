@@ -35,3 +35,5 @@ class GroupOrder(db.Model):
 # This function will be used to create the database tables if they don't exist
 def init_db():
     db.create_all()
+
+
