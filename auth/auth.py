@@ -70,7 +70,7 @@ def login():
         if user and user.check_password(password):
             session['user'] = username
             flash('Login successful!', 'success')
-            return redirect(url_for('general.user_profile'))
+            return redirect(url_for('general.link_account'))
         
         # Invalid credentials
         flash('Invalid credentials, please try again.', 'danger')

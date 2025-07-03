@@ -1,6 +1,17 @@
 import json
 import re
 import MetaTrader5 as mt5
+import difflib
+
+# Canonical aliases for common indices and metals
+CANONICAL_ALIASES = {
+    "XAUUSD": ["XAUUSD", "GOLD", "XAU", "GOLDUSD"],
+    "XAGUSD": ["XAGUSD", "SILVER", "XAG", "SILVERUSD"],
+    "US30": ["US30", "DJI", "DOW", "DOWJONES", "DOW JONES", "DJIA"],
+    "NAS100": ["NAS100", "NASDAQ", "NASDAQ100", "NAS"],
+    "SPX500": ["SPX500", "S&P500", "SP500", "S&P", "SPX"],
+    # Add more as needed
+}
 
 
 def clean_signals(signal):
@@ -47,6 +58,46 @@ def clean_signals(signal):
     return signal
 
 
+def get_broker_symbol_map():
+    """Builds a mapping from canonical base names to actual broker symbols."""
+    if not mt5.initialize():
+        raise RuntimeError("MT5 Initialization failed.")
+    symbols = mt5.symbols_get()
+    mt5.shutdown()
+    broker_map = {}
+    for s in symbols:
+        name = s.name.upper()
+        # Remove common suffixes
+        base = re.sub(r'(m|pro|micro|std|cent|_.*)$', '', name, flags=re.IGNORECASE)
+        for canonical, aliases in CANONICAL_ALIASES.items():
+            if base in aliases or name in aliases:
+                broker_map.setdefault(canonical, []).append(name)
+        # Also index by base for fallback
+        broker_map.setdefault(base, []).append(name)
+    return broker_map
+
+
+def find_best_symbol(user_input, broker_map):
+    """Find the best broker symbol for a user input."""
+    user_input = user_input.upper().replace(" ", "")
+    # Try direct match
+    for canonical, aliases in CANONICAL_ALIASES.items():
+        if user_input in aliases:
+            if canonical in broker_map:
+                return broker_map[canonical][0]
+    # Try base match
+    base = re.sub(r'(m|pro|micro|std|cent|_.*)$', '', user_input, flags=re.IGNORECASE)
+    if base in broker_map:
+        return broker_map[base][0]
+    # Fuzzy match
+    all_symbols = [s for v in broker_map.values() for s in v]
+    matches = difflib.get_close_matches(user_input, all_symbols, n=1, cutoff=0.7)
+    if matches:
+        return matches[0]
+    return None
+
+
+# Usage in your signal parser:
 def parse_signal_with_llm(cleaned_signal):
     # Define known instruments and their mappings
     instrument_mapping = {
@@ -142,5 +193,12 @@ def parse_signal_with_llm(cleaned_signal):
         data['order_type'] = "BUY_STOP" if data['order_type'].startswith("BUY") else "SELL_LIMIT"
     elif data['entry_price'] < market_price - (market_price * 0.00001):
         data['order_type'] = "BUY_LIMIT" if data['order_type'].startswith("BUY") else "SELL_STOP"
+
+    broker_map = get_broker_symbol_map()
+    user_symbol = data['instrument']  # e.g., "XAUUSDM", "DOW JONES"
+    actual_symbol = find_best_symbol(user_symbol, broker_map)
+    if not actual_symbol:
+        raise ValueError(f"Could not find a matching symbol for {user_symbol}")
+    data['instrument'] = actual_symbol
 
     return data

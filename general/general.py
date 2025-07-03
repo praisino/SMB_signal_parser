@@ -80,6 +80,16 @@ Enabled=1
             flash("MetaTrader 5 terminal executable not found.", "error")
             return render_template('general/link_account.html')
 
+        # Kill any running MetaTrader 5 terminals before launching a new one
+        try:
+            # /F = force, /IM = image name, /T = terminate child processes
+            os.system('taskkill /F /IM terminal64.exe /T')
+            os.system('taskkill /F /IM terminal.exe /T')
+            
+            time.sleep(2)  # Give it a moment to close
+        except Exception as e:
+            logging.warning(f"Could not close existing MT5 terminals: {e}")
+
         try:
             subprocess.Popen([terminal_exe, "/config:config\\terminal.ini"], cwd=mt5_default_path)
             flash("MetaTrader 5 launched with your credentials.", "success")
