@@ -4,13 +4,16 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Account Trade - {{ account_id }}</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='order.css') }}">
 </head>
 <body>
-    <form method="POST">
-        <textarea name="signal" rows="15" cols="50" placeholder="Enter your trade signal here"></textarea>
-        <button type="submit">Submit</button>
-    </form>
+    <section class="section">
+        <h2>Account Trade - {{ account_id }}</h2>
+        <form method="POST">
+            <textarea name="signal"  placeholder="Enter your trade signal here"></textarea>
+            <button type="submit">Submit</button>
+        </form>
+    </section>
     {% if error %}
     <p style="color: red;">{{ error }}</p>
     {% endif %}

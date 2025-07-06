@@ -5,12 +5,99 @@ import difflib
 
 # Canonical aliases for common indices and metals
 CANONICAL_ALIASES = {
-    "XAUUSD": ["XAUUSD", "GOLD", "XAU", "GOLDUSD"],
-    "XAGUSD": ["XAGUSD", "SILVER", "XAG", "SILVERUSD"],
-    "US30": ["US30", "DJI", "DOW", "DOWJONES", "DOW JONES", "DJIA"],
-    "NAS100": ["NAS100", "NASDAQ", "NASDAQ100", "NAS"],
-    "SPX500": ["SPX500", "S&P500", "SP500", "S&P", "SPX"],
-    # Add more as needed
+    # Metals
+    "XAUUSD": [
+        "XAUUSD", "GOLD", "XAU", "GOLDUSD", "XAUUSDM", "GOLD.M", "GOLDmicro", "GOLDpro", "GOLD-USD", "XAUM", "XAUUSDm"
+    ],
+    "XAGUSD": [
+        "XAGUSD", "SILVER", "XAG", "SILVERUSD", "XAGUSDM", "SILVER.M", "SILVERmicro", "SILVERpro", "SILVER-USD", "XAGM", "XAGUSDm"
+    ],
+
+    # Major Forex Pairs
+    "EURUSD": [
+        "EURUSD", "EURUSDM", "EURUSDm", "EUR/USD", "EURUSDpro", "EURUSDmicro", "EURUSD.std", "EURUSD-cent"
+    ],
+    "GBPUSD": [
+        "GBPUSD", "GBPUSDM", "GBPUSDm", "GBP/USD", "GBPUSDpro", "GBPUSDmicro", "GBPUSD.std", "GBPUSD-cent"
+    ],
+    "USDJPY": [
+        "USDJPY", "USDJPYM", "USDJPYm", "USD/JPY", "USDJPYpro", "USDJPYmicro", "USDJPY.std", "USDJPY-cent"
+    ],
+    "AUDUSD": [
+        "AUDUSD", "AUDUSDM", "AUDUSDm", "AUD/USD", "AUDUSDpro", "AUDUSDmicro", "AUDUSD.std", "AUDUSD-cent"
+    ],
+    "USDCHF": [
+        "USDCHF", "USDCHFM", "USDCHFm", "USD/CHF", "USDCHFpro", "USDCHFmicro", "USDCHF.std", "USDCHF-cent"
+    ],
+    "USDCAD": [
+        "USDCAD", "USDCADM", "USDCADm", "USD/CAD", "USDCADpro", "USDCADmicro", "USDCAD.std", "USDCAD-cent"
+    ],
+    "NZDUSD": [
+        "NZDUSD", "NZDUSDM", "NZDUSDm", "NZD/USD", "NZDUSDpro", "NZDUSDmicro", "NZDUSD.std", "NZDUSD-cent"
+    ],
+
+    # Crosses
+    "EURJPY": [
+        "EURJPY", "EURJPYM", "EURJPYm", "EUR/JPY", "EURJPYpro", "EURJPYmicro", "EURJPY.std", "EURJPY-cent"
+    ],
+    "GBPJPY": [
+        "GBPJPY", "GBPJPYM", "GBPJPYm", "GBP/JPY", "GBPJPYpro", "GBPJPYmicro", "GBPJPY.std", "GBPJPY-cent"
+    ],
+    "EURGBP": [
+        "EURGBP", "EURGBPM", "EURGBPm", "EUR/GBP", "EURGBPpro", "EURGBPmicro", "EURGBP.std", "EURGBP-cent"
+    ],
+
+    # Indices (US)
+    "US30": [
+        "US30", "DJI", "DOW", "DOWJONES", "DOW JONES", "DJIA", "US30M", "US30cash", "US30Index", "US30_x10", "WS30", "DOWUSD", "DJIUSD"
+    ],
+    "NAS100": [
+        "NAS100", "NASDAQ", "NASDAQ100", "NAS", "NAS100M", "NAS100cash", "NAS100Index", "USTEC", "USTECM", "NASUSD", "NAS100USD"
+    ],
+    "SPX500": [
+        "SPX500", "S&P500", "SP500", "S&P", "SPX", "SPX500M", "SPX500cash", "SPX500Index", "US500", "US500M", "SPXUSD", "SP500USD"
+    ],
+
+    # Indices (Europe/Asia)
+    "DE30": [
+        "DE30", "GER30", "DAX", "DAX30", "DE30M", "DE30cash", "DE30Index", "GER30M", "DAXM", "DAXEUR"
+    ],
+    "UK100": [
+        "UK100", "FTSE100", "FTSE", "UK100M", "UK100cash", "UK100Index", "FTSEGBP"
+    ],
+    "FR40": [
+        "FR40", "CAC40", "FRA40", "FR40M", "FR40cash", "FR40Index", "CACM", "CACEUR"
+    ],
+    "JP225": [
+        "JP225", "NIKKEI", "NIKKEI225", "JP225M", "JP225cash", "JP225Index", "N225", "N225JPY"
+    ],
+    "HK50": [
+        "HK50", "HANGSENG", "HSI", "HK50M", "HK50cash", "HK50Index", "HSIHKD"
+    ],
+
+    # Commodities
+    "WTI": [
+        "WTI", "USOIL", "OIL", "OIL.WTI", "WTICrude", "USOILM", "WTIUSD"
+    ],
+    "BRENT": [
+        "BRENT", "UKOIL", "OIL.BRENT", "BRENTCrude", "UKOILM", "BRENTUSD"
+    ],
+
+    # Crypto
+    "BTCUSD": [
+        "BTCUSD", "BTCUSDM", "BTC", "XBTUSD", "BTC-USD", "BTCUSDm", "BTCUSD.pro", "BTCUSDmicro"
+    ],
+    "ETHUSD": [
+        "ETHUSD", "ETHUSDM", "ETH", "ETH-USD", "ETHUSDm", "ETHUSD.pro", "ETHUSDmicro"
+    ],
+    "XRPUSD": [
+        "XRPUSD", "XRPUSDM", "XRP", "XRP-USD", "XRPUSDm"
+    ],
+    "LTCUSD": [
+        "LTCUSD", "LTCUSDM", "LTC", "LTC-USD", "LTCUSDm"
+    ],
+
+    # Add more as needed for your broker's offerings...
 }
 
 
@@ -63,10 +150,11 @@ def get_broker_symbol_map():
     if not mt5.initialize():
         raise RuntimeError("MT5 Initialization failed.")
     symbols = mt5.symbols_get()
+    
     mt5.shutdown()
     broker_map = {}
     for s in symbols:
-        name = s.name.upper()
+        name = s.name
         # Remove common suffixes
         base = re.sub(r'(m|pro|micro|std|cent|_.*)$', '', name, flags=re.IGNORECASE)
         for canonical, aliases in CANONICAL_ALIASES.items():
@@ -75,7 +163,6 @@ def get_broker_symbol_map():
         # Also index by base for fallback
         broker_map.setdefault(base, []).append(name)
     return broker_map
-
 
 def find_best_symbol(user_input, broker_map):
     """Find the best broker symbol for a user input."""
@@ -96,35 +183,10 @@ def find_best_symbol(user_input, broker_map):
         return matches[0]
     return None
 
-
 # Usage in your signal parser:
 def parse_signal_with_llm(cleaned_signal):
     # Define known instruments and their mappings
-    instrument_mapping = {
-        "Gold": "XAUUSD",
-        "XAUUSD": "XAUUSD",
-        "Silver": "XAGUSD",
-        "XAGUSD": "XAGUSD",
-        "USDJPY": "USDJPY",
-        "GBPJPY": "GBPJPY",
-        "EURUSD": "EURUSD",
-        "EURJPY": "EURJPY",
-        "EURGBP": "EURGBP",
-        "USDCHF": "USDCHF",
-        "USDGBP": "USDGBP",
-        "USDCAD": "USDCAD",
-        "EURCHF": "EURCHF",
-        "EURCAD": "EURCAD",
-        "GBPUSD": "GBPUSD",
-        "GBPCAD": "GBPCAD",
-        "GBPCHF": "GBPCHF",
-        "USDNOK": "USDNOK",
-        "USDSEK": "USDSEK",
-        "EURNOK": "EURNOK",
-        "BTC": "BTCUSD",
-        "BTCUSD": "BTCUSD",
-        "ETHUSD": "ETHUSD",
-    }
+    get_broker_symbol_map()
 
     data = {
         "instrument": None,
@@ -141,11 +203,19 @@ def parse_signal_with_llm(cleaned_signal):
         cleaned_signal = re.sub(r'\b(BUY|SELL)\b', '', cleaned_signal, flags=re.IGNORECASE)
 
     # Identify instrument
-    for key, value in instrument_mapping.items():
-        if key.lower() in cleaned_signal.lower():
-            data["instrument"] = value
-            cleaned_signal = re.sub(r'\b' + key + r'\b', '', cleaned_signal, flags=re.IGNORECASE)
+    broker_map = get_broker_symbol_map()
+    
+    # extract user symbol from cleaned_signal using canonical aliases
+    user_symbol = None
+    for canonical, aliases in CANONICAL_ALIASES.items():
+        if any(alias in cleaned_signal.upper() for alias in aliases):
+            user_symbol = canonical
             break
+
+    actual_symbol = find_best_symbol(user_symbol, broker_map)
+    if not actual_symbol:
+        raise ValueError(f"Could not find a matching symbol for {user_symbol}")
+    data['instrument'] = actual_symbol
 
     # Extract entry prices (before SL or TP)
     entry_prices = re.findall(r'\d+', cleaned_signal.split('sl')[0].split('tp')[0])
@@ -193,12 +263,5 @@ def parse_signal_with_llm(cleaned_signal):
         data['order_type'] = "BUY_STOP" if data['order_type'].startswith("BUY") else "SELL_LIMIT"
     elif data['entry_price'] < market_price - (market_price * 0.00001):
         data['order_type'] = "BUY_LIMIT" if data['order_type'].startswith("BUY") else "SELL_STOP"
-
-    broker_map = get_broker_symbol_map()
-    user_symbol = data['instrument']  # e.g., "XAUUSDM", "DOW JONES"
-    actual_symbol = find_best_symbol(user_symbol, broker_map)
-    if not actual_symbol:
-        raise ValueError(f"Could not find a matching symbol for {user_symbol}")
-    data['instrument'] = actual_symbol
 
     return data

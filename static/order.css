@@ -1,0 +1,280 @@
+body {
+    font-family: 'Segoe UI', Arial, sans-serif;
+    background: linear-gradient(120deg, #e0e7ef 0%, #f8fafc 100%);
+    margin: 0;
+    padding: 0;
+    min-height: 100vh;
+    color: #222;
+}
+
+/* Center content vertically and horizontally */
+body, html {
+    height: 100%;
+    width: 100%;
+}
+
+/* Removed redundant rule for div, .container, .manage-order, .manage-order-actions to avoid duplication. */
+
+/* Arrange sections in vertical boxes with spacing */
+section,
+.container,
+.manage-order,
+.manage-order-actions {
+    background: #fff;
+    border-radius: 12px;
+    box-shadow: 0 4px 24px rgba(0,0,0,0.08);
+    padding: 28px;
+    margin: auto;
+    max-width: 420px;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    box-sizing: border-box;
+}
+
+/* Add vertical spacing between stacked sections */
+body > section,
+body > div,
+body > .container,
+body > .manage-order,
+body > .manage-order-actions {
+    margin-bottom: 28px;
+}
+
+h2, h3 {
+    margin-bottom: 12px;
+    color: #1a237e;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+}
+
+label {
+    font-weight: 500;
+    color: #333;
+    margin-bottom: 2px;
+}
+
+.signal-details, .take_profits {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+input[type="text"],
+input[type="number"],
+textarea,
+select {
+    width: 100%;
+    padding: 10px, 12px, 10px, 12px;
+    border: 1px solid #cfd8dc;
+    border-radius: 6px;
+    background: #f7fafc;
+    font-size: 1rem;
+    transition: border 0.2s;
+    margin-right: auto;
+}
+
+/* make input align like select */
+input {
+    box-sizing: border-box;
+    
+}
+
+
+.div-group {
+    margin-bottom: 10px;
+}
+
+input[type="text"]:focus,
+input[type="number"]:focus,
+textarea:focus,
+select:focus {
+    border: 1.5px solid #1976d2;
+    outline: none;
+    background: #fff;
+}
+
+textarea {
+    min-height: 80px;
+    margin: 0 0 12px 0;
+    resize: vertical;
+}
+
+button, .button {
+    background: linear-gradient(90deg, #1976d2 0%, #1565c0 100%);
+    color: #fff;
+    border: none;
+    border-radius: 6px;
+    padding: 12px 0;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    margin-top: 8px;
+    transition: background 0.2s, box-shadow 0.2s;
+    box-shadow: 0 2px 8px rgba(25, 118, 210, 0.08);
+}
+
+button[type="button"]#add-tp {
+    background: #43a047;
+    color: #fff;
+    margin-top: 0;
+    padding: 8px 0;
+    font-size: 0.95rem;
+    border-radius: 4px;
+    width: 140px;
+    align-self: flex-start;
+}
+
+button[type="button"]#add-tp:hover {
+    background: #388e3c;
+}
+
+button:hover, .button:hover {
+    background: linear-gradient(90deg, #1565c0 0%, #1976d2 100%);
+}
+
+#tp-container input[type="number"] {
+    margin-bottom: 6px;
+    width: 90%;
+}
+
+#current-price {
+    font-weight: 600;
+    color: #1976d2;
+    margin-left: 6px;
+}
+
+.manage-order ul {
+    background: #f5f7fa;
+    border-radius: 8px;
+    padding: 16px 18px;
+    margin: 0 0 18px 0;
+    list-style: none;
+    font-size: 1rem;
+}
+
+.manage-order ul li {
+    margin: 6px 0;
+    color: #333;
+}
+
+.manage-order-actions {
+    margin-top: 0;
+    box-shadow: none;
+    border: 1px solid #e3e7ee;
+}
+
+.manage-order-actions div {
+    box-shadow: none;
+    padding: 0;
+    margin: 0;
+    background: none;
+    gap: 10px;
+}
+
+a {
+    color: #1976d2;
+    text-decoration: none;
+    font-weight: 500;
+}
+
+a:hover {
+    text-decoration: underline;
+}
+
+.flash {
+    position: fixed;
+    top: 24px;
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 14px 28px;
+    border-radius: 6px;
+    font-weight: 600;
+    z-index: 1000;
+    animation: fade-out 5s forwards;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    font-size: 1rem;
+}
+@keyframes fade-out {
+    0% { opacity: 1; }
+    80% { opacity: 1; }
+    100% { opacity: 0; }
+}
+.flash-success {
+    background: #d4edda;
+    color: #155724;
+}
+.flash-error, .flash-danger {
+    background: #f8d7da;
+    color: #721c24;
+}
+.flash-info {
+    background: #d1ecf1;
+    color: #0c5460;
+}
+
+/* Arrange sections in horizontal boxes with spacing */
+.sections-horizontal {
+    display: flex;
+    flex-direction: row;
+    gap: 32px;
+    justify-content: center;
+    align-items: flex-start;
+    width: 100%;
+    margin: 0 auto 32px auto;
+    max-width: 1200px;
+    box-sizing: border-box;
+}
+
+.sections-horizontal > section,
+.sections-horizontal > div,
+.sections-horizontal > .container,
+.sections-horizontal > .manage-order,
+.sections-horizontal > .manage-order-actions {
+    background: #fff;
+    border-radius: 12px;
+    box-shadow: 0 4px 24px rgba(0,0,0,0.08);
+    padding: 32px 28px 28px 28px;
+    min-width: 320px;
+    max-width: 420px;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    box-sizing: border-box;
+    margin: 0;
+}
+
+/* Remove vertical stacking margin for horizontal layout */
+.sections-horizontal > * {
+    margin-bottom: 0 !important;
+}
+
+/* Responsive: stack vertically on small screens */
+@media (max-width: 900px) {
+    .sections-horizontal {
+        flex-direction: column;
+        gap: 18px;
+        max-width: 98vw;
+    }
+    .sections-horizontal > * {
+        min-width: 0;
+        max-width: 100vw;
+    }
+}
+
+/* Responsive styles for mobile devices */
+@media (max-width: 600px) {
+    section,
+    div,
+    .container,
+    .manage-order,
+    .manage-order-actions {
+        padding: 16px 6px 14px 6px;
+        max-width: 98vw;
+    }
+    h2, h3 {
+        font-size: 1.2rem;
+    }
+}
