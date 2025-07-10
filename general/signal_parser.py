@@ -217,11 +217,13 @@ def parse_signal_with_llm(cleaned_signal):
         raise ValueError(f"Could not find a matching symbol for {user_symbol}")
     data['instrument'] = actual_symbol
 
-    # Extract entry prices (before SL or TP)
-    entry_prices = re.findall(r'\d+', cleaned_signal.split('sl')[0].split('tp')[0])
+    # Extract entry prices (before SL or TP), including decimals
+    entry_price_section = cleaned_signal.split('sl')[0].split('tp')[0]
+    entry_prices = re.findall(r'\d+\.\d+|\d+', entry_price_section)
     print(entry_prices)
     if entry_prices:
         entries = list(map(float, entry_prices))
+        # If range, pick correct value based on order type
         if len(entries) > 1:
             if data["order_type"] == "BUY":
                 data["entry_price"] = max(entries[:2])

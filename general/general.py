@@ -4,6 +4,7 @@ import pytz
 from . import general_bp
 from .utils import initialize_mt5, get_account_details, fetch_open_trades, fetch_pending_orders, place_trade, modify_order, add_group_order, get_group_order, get_group_order_count, manage_live_trades
 from .signal_parser import parse_signal_with_llm, clean_signals
+from .ocr_utils import extract_text_from_image
 import logging
 import MetaTrader5 as mt5
 import traceback
@@ -184,7 +185,25 @@ def account_trade(account_id):
 
     # Handle form submission for trading signals
     if request.method == "POST":
-        signal_text = request.form.get("signal", "").strip()
+        input_type = request.form.get("input_type", "text")
+        signal_text = ""
+
+        if input_type == "text":
+            signal_text = request.form.get("signal", "").strip()
+        elif input_type == "image":
+            image_file = request.files.get("signal_image")
+            if image_file and image_file.filename:
+                try:
+                    signal_text = extract_text_from_image(image_file).strip()
+                    logging.info(f"OCR extracted text: {signal_text}")
+                except Exception as e:
+                    logging.error(f"OCR extraction failed: {e}")
+                    flash("Failed to extract text from image. Please try again.", "danger")
+                    return render_template('general/account_trade.html', account_id=account_id, account_info=account_info, trades=trades)
+            else:
+                flash("No image uploaded.", "danger")
+                return render_template('general/account_trade.html', account_id=account_id, account_info=account_info, trades=trades)
+
         logging.info(f"Received signal text: '{signal_text}'")
 
         if not signal_text:
@@ -253,11 +272,14 @@ def confirm_signal():
         market_price = tick.ask
         
 
-        # Adjust order type for pending orders
-        if entry_price > market_price + (market_price * 0.00001):
-            order_type = "BUY_STOP" if order_type.startswith("BUY") else "SELL_LIMIT"
-        elif entry_price < market_price - (market_price * 0.00001):
-            order_type = "BUY_LIMIT" if order_type.startswith("BUY") else "SELL_STOP"
+        # Only adjust if order_type is a pending order
+        pending_types = {"BUY_LIMIT", "SELL_LIMIT", "BUY_STOP", "SELL_STOP"}
+        if order_type in pending_types:
+            if entry_price > market_price + (market_price * 0.00001):
+                order_type = "BUY_STOP" if order_type.startswith("BUY") else "SELL_LIMIT"
+            elif entry_price < market_price - (market_price * 0.00001):
+                order_type = "BUY_LIMIT" if order_type.startswith("BUY") else "SELL_STOP"
+
 
 
         # Log trade details
