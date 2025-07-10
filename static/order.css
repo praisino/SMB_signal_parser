@@ -1,17 +1,16 @@
 body {
     font-family: 'Segoe UI', Arial, sans-serif;
     background: linear-gradient(120deg, #e0e7ef 0%, #f8fafc 100%);
-    margin: 0;
-    padding: 0;
+    margin: 20px;
     min-height: 100vh;
     color: #222;
 }
 
-/* Center content vertically and horizontally */
+/* Center content vertically and horizontally
 body, html {
     height: 100%;
     width: 100%;
-}
+} */
 
 /* Removed redundant rule for div, .container, .manage-order, .manage-order-actions to avoid duplication. */
 
@@ -53,6 +52,7 @@ label {
     font-weight: 500;
     color: #333;
     margin-bottom: 2px;
+    
 }
 
 .signal-details, .take_profits {
@@ -66,7 +66,7 @@ input[type="number"],
 textarea,
 select {
     width: 100%;
-    padding: 10px, 12px, 10px, 12px;
+    padding: 10px 12px 10px 12px;
     border: 1px solid #cfd8dc;
     border-radius: 6px;
     background: #f7fafc;
@@ -78,7 +78,6 @@ select {
 /* make input align like select */
 input {
     box-sizing: border-box;
-    
 }
 
 
@@ -101,18 +100,23 @@ textarea {
     resize: vertical;
 }
 
-button, .button {
+.button, button, input[type="submit"], input[type="button"] {
     background: linear-gradient(90deg, #1976d2 0%, #1565c0 100%);
     color: #fff;
     border: none;
     border-radius: 6px;
-    padding: 12px 0;
+    padding: 12px 24px;
     font-size: 1rem;
     font-weight: 600;
     cursor: pointer;
     margin-top: 8px;
     transition: background 0.2s, box-shadow 0.2s;
     box-shadow: 0 2px 8px rgba(25, 118, 210, 0.08);
+    text-decoration: none;
+    display: inline-block;
+}
+.button:hover, button:hover, input[type="submit"], input[type="button"] :hover {
+    background: linear-gradient(90deg, #1565c0 0%, #1976d2 100%);
 }
 
 button[type="button"]#add-tp {
@@ -228,22 +232,22 @@ a:hover {
 }
 
 .sections-horizontal > section,
-.sections-horizontal > div,
-.sections-horizontal > .container,
 .sections-horizontal > .manage-order,
-.sections-horizontal > .manage-order-actions {
+.sections-horizontal > .manage-order-actions,
+.sections-horizontal > .manage-trade {
     background: #fff;
-    border-radius: 12px;
-    box-shadow: 0 4px 24px rgba(0,0,0,0.08);
-    padding: 32px 28px 28px 28px;
+    border-radius: 16px;
+    box-shadow: 0 6px 32px rgba(25, 118, 210, 0.10), 0 1.5px 6px rgba(0,0,0,0.04);
+    padding: 36px 32px 32px 32px;
     min-width: 320px;
     max-width: 420px;
     width: 100%;
     display: flex;
     flex-direction: column;
-    gap: 18px;
+    gap: 22px;
     box-sizing: border-box;
     margin: 0;
+    transition: box-shadow 0.2s;
 }
 
 /* Remove vertical stacking margin for horizontal layout */
@@ -270,11 +274,29 @@ a:hover {
     div,
     .container,
     .manage-order,
-    .manage-order-actions {
-        padding: 16px 6px 14px 6px;
+    .manage-order-actions,
+    .manage-trade,
+    .manage-trade-actions {
+        padding: 14px 4px 12px 4px;
         max-width: 98vw;
     }
     h2, h3 {
-        font-size: 1.2rem;
+        font-size: 1.15rem;
     }
+    .sections-horizontal {
+        gap: 10px;
+    }
+}
+
+/* Add spacing between label/input pairs in forms */
+form label {
+    display: block;
+    margin-bottom: 4px;
+    margin-top: 18px; /* Increased top margin for separation */
+}
+
+form input,
+form select,
+form textarea {
+    margin-bottom: 8px;
 }

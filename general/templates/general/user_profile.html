@@ -41,6 +41,7 @@
                         <th>Account Number</th>
                         <th>Balance</th>
                         <th>Equity</th>
+                        <th>Floating Profit</th>
                         <th>Leverage</th>
                         <th>Currency</th>
                     </tr>
@@ -125,10 +126,12 @@
         socket.on('account_info', (data) => {
             linkedAccountTable.innerHTML = '';
             const row = document.createElement('tr');
+            const profitClassName = profitClass(data.account_details['profit']);
             row.innerHTML = `
                 <td>${data.account_details['login']}</td>
                 <td>${data.account_details['balance']}</td>
                 <td>${data.account_details['equity']}</td>
+                <td class="${profitClassName}">${data.account_details['profit']}</td>
                 <td>${data.account_details['leverage']}</td>
                 <td>${data.account_details['currency']}</td>
             `;
@@ -166,7 +169,7 @@
                 row.innerHTML = `
                     <td>${trade.symbol}</td>
                     <td>${trade.volume}</td>
-                    <td>${trade.profit}</td>
+                    <td class="${profitClass(trade.profit)}">${trade.profit}</td>
                     <td>${trade.current_price}</td>
                     <td>${trade.stop_loss}</td>
                     <td>${trade.take_profit}</td>
@@ -177,15 +180,22 @@
                         </form>
                     </td>
                     <td>
-                        <form method="POST" action="/manage_trade">
-                            <input type="hidden" name="ticket_id" value="${trade.ticket}">
-                            <button type="submit">Manage</button>
-                        </form>
+                        <a href="/manage_trade/${trade.ticket}" class="button">Manage</a>
                     </td>
                 `;
                 openTradesTable.appendChild(row);
             });
         });
+
+    // Helper: Conditional class for profit
+    function profitClass(p) { return p >= 0 ? 'profit-positive' : 'profit-negative'; }
+
+    function proximityClass(price, ref, threshold=0.002) {
+        if (price == null || ref == null) return '';
+        price = Number(price); ref = Number(ref);
+        if (Math.abs(price - ref) / ref < threshold) return 'sl-warning';
+        return '';
+    }
 
     </script>
 </body>

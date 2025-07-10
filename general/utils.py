@@ -253,8 +253,34 @@ def delete_all_group_orders():
     db.session.commit()
 
 # Manage live trade SL management by checking get_group_orders() and update SLs accordingly. This should run in the background
-def manage_live_trades():
-    
+def manage_live_trades(ticket_id=None, stop_loss=None, take_profit=None, volume=None):
+    """
+    If ticket_id is provided, update that trade's SL/TP/volume.
+    If not, run background SL management for group orders.
+    """
+    import MetaTrader5 as mt5
+    if ticket_id:
+        if not mt5.initialize():
+            return False
+        position = mt5.positions_get(ticket=ticket_id)
+        if not position:
+            mt5.shutdown()
+            return False
+        symbol = position[0].symbol
+        request = {
+            "action": mt5.TRADE_ACTION_SLTP,
+            "position": ticket_id,
+            "symbol": symbol,
+            "sl": float(stop_loss) if stop_loss else position[0].sl,
+            "tp": float(take_profit) if take_profit else position[0].tp,
+            "volume": float(volume) if volume else position[0].volume,
+            "magic": 0,
+            "comment": "SL/TP updated"
+        }
+        result = mt5.order_send(request)
+        mt5.shutdown()
+        return result.retcode == mt5.TRADE_RETCODE_DONE
+
     while True:
         #check if get_group_orders() is not empty
         if len(get_group_orders()) == 0:

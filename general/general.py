@@ -379,6 +379,7 @@ def manage_order(ticket_id):
             return redirect (url_for('general.user_profile'))
         else:
             return render_template('general/manage_order.html', order=order)
+
         
 
 # Handle Close order
@@ -415,6 +416,64 @@ def close_order(symbol, ticket_id):
     else:
         print("The order is not pending, cannot be closed.")
 
+    return redirect(url_for('general.user_profile'))
+
+
+@general_bp.route('/manage_trade/<int:ticket_id>', methods=['GET', 'POST'])
+def manage_trade(ticket_id):
+    if request.method == "POST":
+        stop_loss = request.form.get('stop_loss')
+        take_profit = request.form.get('take_profit')
+        volume = request.form.get('volume')
+        try:
+            success = manage_live_trades(ticket_id, stop_loss, take_profit, volume)
+            if success:
+                flash("Trade updated successfully!", "success")
+            else:
+                flash("Failed to update trade.", "danger")
+        except Exception as e:
+            flash(f"Error updating trade: {e}", "danger")
+            logging.error(f"Error updating trade: {e}")
+        return redirect(url_for('general.manage_trade', ticket_id=ticket_id))
+    else:
+        trade = mt5.positions_get(ticket=ticket_id)
+        if not trade:
+            flash("Trade not found.", "danger")
+            return redirect(url_for('general.user_profile'))
+        return render_template('general/manage_trade.html', trade=trade)
+
+@general_bp.route('/close_trade', methods=['POST'])
+def close_trade():
+    ticket_id = int(request.form.get('ticket_id'))
+    if not mt5.initialize():
+        flash("Failed to initialize MetaTrader 5.", "danger")
+        return redirect(url_for('general.user_profile'))
+    order = mt5.positions_get(ticket=ticket_id)
+    if order and len(order) > 0:
+        symbol = order[0].symbol
+        volume = order[0].volume
+        order_type = order[0].type
+        price = mt5.symbol_info_tick(symbol).bid if order_type == mt5.ORDER_TYPE_BUY else mt5.symbol_info_tick(symbol).ask
+        close_request = {
+            "action": mt5.TRADE_ACTION_DEAL,
+            "symbol": symbol,
+            "volume": volume,
+            "type": mt5.ORDER_TYPE_SELL if order_type == mt5.ORDER_TYPE_BUY else mt5.ORDER_TYPE_BUY,
+            "position": ticket_id,
+            "price": price,
+            "deviation": 20,
+            "magic": 0,
+            "comment": "Closed by user"
+        }
+        result = mt5.order_send(close_request)
+        mt5.shutdown()
+        if result.retcode == mt5.TRADE_RETCODE_DONE:
+            flash("Trade closed successfully!", "success")
+        else:
+            flash(f"Failed to close trade: {result.comment}", "danger")
+    else:
+        mt5.shutdown()
+        flash("Trade not found.", "danger")
     return redirect(url_for('general.user_profile'))
 
 

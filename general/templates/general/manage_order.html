@@ -1,40 +1,54 @@
 <!-- manage_order.html -->
- <!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-    <title>Manage Order</title>
+    <title>Manage Pending Order</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='order.css') }}">
+    <script src="https://cdn.socket.io/4.5.4/socket.io.min.js"></script>
 </head>
 <body>
-    <section class="manage-order">
-    <h2>Manage order</h2>
-    <p>Order Details:</p>
-    <ul>
-        <li>Symbol: {{ order[0].symbol }}</li>
-        <li>Volume: {{ order[0].volume_current }}</li>
-        <li>Stop Loss: {{ order[0].sl }}</li>
-        <li>Take Profit: {{ order[0].tp }}</li>
-        <li>Type: {{ order[0].type }}</li>
-        <li>Status: {{ order[0].status }}</li>
-    </ul>
-    <p>Current Market Price: {{ order[0].current_price }}</p>
-    </section>
-    <section class="manage-order-actions">
-    <form method="POST">
-        <input type="hidden" name="ticket_id" value="{{ order[0].ticket }}">
-
-        <label for="stop_loss">Volume:</label>
-        <input type="number" id="volume" name="volume" step="0.01" value="{{ order[0].volume_current }}">
-        <br>
-        <label for="stop_loss">Stop Loss:</label>
-        <input type="number" id="stop_loss" name="stop_loss" step="0.0001" value="{{ order[0].sl }}">
-        <br>
-        <label for="take_profit">Take Profit:</label>
-        <input type="number" id="take_profit" name="take_profit" step="0.0001" value="{{ order[0].tp }}">
-        
-        <br>
-        <button type="submit">Update</button>
-    </form>
-    </section>
+    <h2>Manage Pending Order</h2>
+    <div class="sections-horizontal">
+        <section class="manage-order">
+            <h3>Order Details</h3>
+            <ul>
+                <li><strong>Symbol:</strong> {{ order[0].symbol }}</li>
+                <li><strong>Volume:</strong> {{ order[0].volume_current }}</li>
+                <li><strong>Stop Loss:</strong> {{ order[0].sl }}</li>
+                <li><strong>Take Profit:</strong> {{ order[0].tp }}</li>
+                <li><strong>Type:</strong> {{ order[0].type }}</li>
+                <li><strong>Status:</strong> {{ order[0].status }}</li>
+            </ul>
+            <p>
+                <strong>Current Market Price:</strong>
+                <span id="current-price" style="font-weight:600;color:#1976d2;"></span>
+            </p>
+        </section>
+        <section class="manage-order-actions">
+            <h3>Update Order</h3>
+            <form method="POST">
+                <input type="hidden" name="ticket_id" value="{{ order[0].ticket }}">
+                <label for="volume">Volume:</label>
+                <input type="number" id="volume" name="volume" step="0.01" value="{{ order[0].volume_current }}" required>
+                <label for="stop_loss">Stop Loss:</label>
+                <input type="number" id="stop_loss" name="stop_loss" step="0.0001" value="{{ order[0].sl }}" required>
+                <label for="take_profit">Take Profit:</label>
+                <input type="number" id="take_profit" name="take_profit" step="0.0001" value="{{ order[0].tp }}" required>
+                <button type="submit" class="button" style="margin-top:18px;">Update Order</button>
+            </form>
+        </section>
+    </div>
+    <script>
+        // Live price via Socket.IO
+        const symbol = "{{ order[0].symbol }}";
+        const currentPriceElement = document.getElementById('current-price');
+        const socket = io.connect(window.location.origin + '/market_price');
+        socket.emit('subscribe_to_market_price', { symbol: symbol });
+        socket.on('market_price', (data) => {
+            if (data.symbol === symbol) {
+                currentPriceElement.textContent = data.price.toFixed(4);
+            }
+        });
+    </script>
 </body>
 </html>
