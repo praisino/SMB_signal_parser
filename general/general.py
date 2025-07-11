@@ -429,15 +429,19 @@ def manage_trade(ticket_id):
             success = manage_live_trades(ticket_id, stop_loss, take_profit, volume)
             if success:
                 flash("Trade updated successfully!", "success")
+                # Redirect to user profile after update
+                return redirect(url_for('general.user_profile'))
             else:
                 flash("Failed to update trade.", "danger")
+                # Stay on the manage page to allow retry
+                return redirect(url_for('general.manage_trade', ticket_id=ticket_id))
         except Exception as e:
             flash(f"Error updating trade: {e}", "danger")
             logging.error(f"Error updating trade: {e}")
-        return redirect(url_for('general.manage_trade', ticket_id=ticket_id))
+            return redirect(url_for('general.manage_trade', ticket_id=ticket_id))
     else:
         trade = mt5.positions_get(ticket=ticket_id)
-        if not trade:
+        if not trade or len(trade) == 0:
             flash("Trade not found.", "danger")
             return redirect(url_for('general.user_profile'))
         return render_template('general/manage_trade.html', trade=trade)
