@@ -58,6 +58,12 @@
                 <a href="{{ url_for('general.account_trade', account_id=account_details['login']) }}" class="button">
                     New Trade
                 </a>
+                <form method="POST" action="{{ url_for('general.close_all_pending') }}" style="display:inline;">
+                    <button type="submit" class="button" style="margin-left: 0.5rem;">Close All Pending Orders</button>
+                </form>
+                <form method="POST" action="{{ url_for('general.close_all_open') }}" style="display:inline;">
+                    <button type="submit" class="button" style="margin-left: 0.5rem;">Close All Open Trades</button>
+                </form>
             {% else %}
                 <p>No accounts available to manage trades.</p>
             {% endif %}
@@ -122,7 +128,6 @@
                         <th>Profit</th>
                         <th>Price</th>
                         <th>Closed At</th>
-                        <th>Comment</th>
                     </tr>
                 </thead>
                 <tbody id="trade-history">
@@ -231,7 +236,6 @@
                     <td class="${profitClass(trade.profit)}">${trade.profit}</td>
                     <td>${trade.price}</td>
                     <td>${trade.closed_at}</td>
-                    <td>${trade.comment || ''}</td>
                 `;
                 tradeHistoryTable.appendChild(row);
             });

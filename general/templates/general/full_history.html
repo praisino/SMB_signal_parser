@@ -34,7 +34,7 @@
                     <td class="{{ 'profit-positive' if trade.profit >= 0 else 'profit-negative' }}">{{ trade.profit }}</td>
                     <td>{{ trade.price }}</td>
                     <td>{{ trade.closed_at }}</td>
-                    <td>{{ trade.comment || '' }}</td>
+                    <td>{{ trade.comment }}</td>
                 </tr>
                 {% endfor %}
             </tbody>

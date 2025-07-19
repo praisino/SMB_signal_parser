@@ -137,12 +137,27 @@ def account_info(app):
         while True:
             try:
                 account_details = get_account_details()
-                open_trades = fetch_open_trades()
-                pending_orders = fetch_pending_orders()
-                trade_history = fetch_trade_history(50)
+                open_trades = []
+                pending_orders = []
+                trade_history = []
+                try:
+                    open_trades = fetch_open_trades()
+                except Exception as e:
+                    logging.info(f"No open trades available: {e}")
+                try:
+                    pending_orders = fetch_pending_orders()
+                except Exception as e:
+                    logging.info(f"No pending orders available: {e}")
+                try:
+                    trade_history = fetch_trade_history(5)
+                except Exception as e:
+                    logging.info(f"No trade history available: {e}")
 
-                from .sl_manager import check_and_update_group_sl
-                check_and_update_group_sl(open_trades)
+                try:
+                    from .sl_manager import check_and_update_group_sl
+                    check_and_update_group_sl(open_trades)
+                except Exception as e:
+                    logging.info(f"SL manager not applied: {e}")
 
                 socketio.emit('account_info', {
                     'account_details': account_details,
@@ -549,5 +564,59 @@ def full_history():
         flash(f"Error fetching trade history: {e}", "danger")
         trade_history = []
     return render_template('general/full_history.html', trade_history=trade_history)
+
+@general_bp.route('/close_all_pending', methods=['POST'])
+def close_all_pending():
+    # Implement logic to close all pending orders for the account
+    # Example:
+    if not mt5.initialize():
+        flash("Failed to initialize MetaTrader 5.", "danger")
+        return redirect(url_for('general.user_profile'))
+    pending_orders = mt5.orders_get()
+    closed = 0
+    for order in pending_orders or []:
+        if order.type in [mt5.ORDER_TYPE_BUY_LIMIT, mt5.ORDER_TYPE_SELL_LIMIT, mt5.ORDER_TYPE_BUY_STOP, mt5.ORDER_TYPE_SELL_STOP]:
+            request = {
+                "action": mt5.TRADE_ACTION_REMOVE,
+                "symbol": order.symbol,
+                "order": order.ticket,
+            }
+            result = mt5.order_send(request)
+            if result.retcode == mt5.TRADE_RETCODE_DONE:
+                closed += 1
+    mt5.shutdown()
+    flash(f"Closed {closed} pending orders.", "success")
+    return redirect(url_for('general.user_profile'))
+
+@general_bp.route('/close_all_open', methods=['POST'])
+def close_all_open():
+    # Implement logic to close all open trades for the account
+    if not mt5.initialize():
+        flash("Failed to initialize MetaTrader 5.", "danger")
+        return redirect(url_for('general.user_profile'))
+    open_trades = mt5.positions_get()
+    closed = 0
+    for trade in open_trades or []:
+        symbol = trade.symbol
+        volume = trade.volume
+        order_type = trade.type
+        price = mt5.symbol_info_tick(symbol).bid if order_type == mt5.ORDER_TYPE_BUY else mt5.symbol_info_tick(symbol).ask
+        close_request = {
+            "action": mt5.TRADE_ACTION_DEAL,
+            "symbol": symbol,
+            "volume": volume,
+            "type": mt5.ORDER_TYPE_SELL if order_type == mt5.ORDER_TYPE_BUY else mt5.ORDER_TYPE_BUY,
+            "position": trade.ticket,
+            "price": price,
+            "deviation": 20,
+            "magic": 0,
+            "comment": "Closed by bulk action"
+        }
+        result = mt5.order_send(close_request)
+        if result.retcode == mt5.TRADE_RETCODE_DONE:
+            closed += 1
+    mt5.shutdown()
+    flash(f"Closed {closed} open trades.", "success")
+    return redirect(url_for('general.user_profile'))
 
 
