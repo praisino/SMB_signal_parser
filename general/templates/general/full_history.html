@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Full Trade History</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='general.css') }}">
+</head>
+<body>
+    <header>
+        <h1>All Trade History</h1>
+        <a href="{{ url_for('general.user_profile') }}" class="button">Back to Profile</a>
+    </header>
+    <main>
+        <table>
+            <thead>
+                <tr>
+                    <th>Trade ID</th>
+                    <th>Symbol</th>
+                    <th>Order Type</th>
+                    <th>Volume</th>
+                    <th>Profit</th>
+                    <th>Price</th>
+                    <th>Closed At</th>
+                    <th>Comment</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for trade in trade_history %}
+                <tr>
+                    <td>{{ trade.id }}</td>
+                    <td>{{ trade.symbol }}</td>
+                    <td>{{ trade.order_type }}</td>
+                    <td>{{ trade.volume }}</td>
+                    <td class="{{ 'profit-positive' if trade.profit >= 0 else 'profit-negative' }}">{{ trade.profit }}</td>
+                    <td>{{ trade.price }}</td>
+                    <td>{{ trade.closed_at }}</td>
+                    <td>{{ trade.comment || '' }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </main>
+</body>
+</html>

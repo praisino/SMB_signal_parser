@@ -5,6 +5,18 @@ import json
 import time
 
 
+# mt5 order types id mapping
+mt5_order_types = {
+    "0": "BUY",
+    "1": "SELL",
+    "2": "BUY_LIMIT",
+    "3": "SELL_LIMIT",
+    "4": "BUY_STOP",
+    "5": "SELL_STOP",
+    "6": "BUY_STOP_LIMIT",
+    "7": "SELL_STOP_LIMIT",
+}
+
 def initialize_mt5():
     if not mt5.initialize():
         logging.error(f"MT5 Initialization failed: {mt5.last_error()}")
@@ -35,6 +47,7 @@ def fetch_open_trades():
             "current_price": trade.price_current,
             "stop_loss": trade.sl,
             "take_profit": trade.tp,
+            "order_type": mt5_order_types.get(str(trade.type), "UNKNOWN"),  # convert to string and map mt5 order types to string
         })
     return open_trades
 
@@ -58,7 +71,8 @@ def fetch_pending_orders():
             "market_entry_price": order.price_current,
             "market_entry_difference": abs(round(order.price_current - order.price_open, 2)),
             "close": "", # Placeholder for close column
-            "manage": "" # Placeholder for manage column
+            "manage": "", # Placeholder for manage column
+            "order_type": mt5_order_types.get(str(order.type), "UNKNOWN"),  # convert to string and map mt5 order types to string
         })
     return pending_orders
 

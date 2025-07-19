@@ -1,5 +1,5 @@
 from flask import render_template, session, redirect, url_for, request, jsonify, flash, copy_current_request_context
-from datetime import datetime
+from datetime import datetime, timedelta
 import pytz
 from . import general_bp
 from .utils import initialize_mt5, get_account_details, fetch_open_trades, fetch_pending_orders, place_trade, modify_order, add_group_order, get_group_order, get_group_order_count, manage_live_trades
@@ -139,11 +139,17 @@ def account_info(app):
                 account_details = get_account_details()
                 open_trades = fetch_open_trades()
                 pending_orders = fetch_pending_orders()
+                trade_history = fetch_trade_history(50)
 
                 from .sl_manager import check_and_update_group_sl
                 check_and_update_group_sl(open_trades)
 
-                socketio.emit('account_info', {'account_details': account_details, 'open_trades': open_trades, 'pending_orders': pending_orders}, namespace='/account_info')
+                socketio.emit('account_info', {
+                    'account_details': account_details,
+                    'open_trades': open_trades,
+                    'pending_orders': pending_orders,
+                    'trade_history': trade_history
+                }, namespace='/account_info')
             except Exception as e:
                 logging.error(f"Error in account_info thread: {e}")
             time.sleep(2)
@@ -502,5 +508,46 @@ def close_trade():
         mt5.shutdown()
         flash("Trade not found.", "danger")
     return redirect(url_for('general.user_profile'))
+
+
+def fetch_trade_history(n=50):
+    initialize_mt5()
+    history = mt5.history_deals_get(datetime.now() - timedelta(days=30), datetime.now())
+    mt5.shutdown()
+    trades = []
+    mt5_order_types = {
+        "0": "BUY",
+        "1": "SELL",
+        "2": "BUY_LIMIT",
+        "3": "SELL_LIMIT",
+        "4": "BUY_STOP",
+        "5": "SELL_STOP",
+        "6": "BUY_STOP_LIMIT",
+        "7": "SELL_STOP_LIMIT",
+    }
+    if history:
+        for deal in history[-n:]:
+            trades.append({
+                "id": deal.ticket,
+                "symbol": deal.symbol,
+                "order_type": mt5_order_types.get(str(deal.type), "UNKNOWN"),
+                "volume": deal.volume,
+                "profit": round(deal.profit, 2),
+                "price": deal.price,  # Use deal.price instead of price_open
+                "stop_loss": getattr(deal, "sl", ""),
+                "take_profit": getattr(deal, "tp", ""),
+                "closed_at": datetime.fromtimestamp(deal.time).strftime('%Y-%m-%d %H:%M:%S') if hasattr(deal, "time") else "",
+                "comment": getattr(deal, "comment", ""),
+            })
+    return trades
+
+@general_bp.route('/full_history')
+def full_history():
+    try:
+        trade_history = fetch_trade_history(200)  # Show more trades
+    except Exception as e:
+        flash(f"Error fetching trade history: {e}", "danger")
+        trade_history = []
+    return render_template('general/full_history.html', trade_history=trade_history)
 
 

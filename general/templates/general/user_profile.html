@@ -51,13 +51,27 @@
             </table>
         </section>
 
+        <!-- Actions -->
+        <section>
+            <h2>Actions</h2>
+            {% if account_details and account_details|length > 0 %}
+                <a href="{{ url_for('general.account_trade', account_id=account_details['login']) }}" class="button">
+                    New Trade
+                </a>
+            {% else %}
+                <p>No accounts available to manage trades.</p>
+            {% endif %}
+        </section>
+
         <!-- Pending Orders -->
         <section>
             <h2>Pending Orders</h2>
             <table>
+                <!-- Pending Orders Table Header -->
                 <thead>
                     <tr>
                         <th>Symbol</th>
+                        <th>Order Type</th>
                         <th>Entry Price</th>
                         <th>Stop Loss</th>
                         <th>Take Profit</th>
@@ -76,9 +90,11 @@
         <section>
             <h2>Open Trades</h2>
             <table>
+                <!-- Open Trades Table Header -->
                 <thead>
                     <tr>
                         <th>Symbol</th>
+                        <th>Order Type</th>
                         <th>Volume</th>
                         <th>Profit</th>
                         <th>Current Price</th>
@@ -94,16 +110,26 @@
             </table>
         </section>
 
-        <!-- Actions -->
+        <!-- History -->
         <section>
-            <h2>Actions</h2>
-            {% if account_details and account_details|length > 0 %}
-                <a href="{{ url_for('general.account_trade', account_id=account_details['login']) }}" class="button">
-                    New Trade
-                </a>
-            {% else %}
-                <p>No accounts available to manage trades.</p>
-            {% endif %}
+            <h2>History</h2>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Symbol</th>
+                        <th>Order Type</th>
+                        <th>Volume</th>
+                        <th>Profit</th>
+                        <th>Price</th>
+                        <th>Closed At</th>
+                        <th>Comment</th>
+                    </tr>
+                </thead>
+                <tbody id="trade-history">
+                    <!-- Real-time data will populate here -->
+                </tbody>
+            </table>
+            <a href="{{ url_for('general.full_history') }}" class="button" style="margin-top:1rem;">View All History</a>
         </section>
     </main>
     <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
@@ -143,8 +169,10 @@
             pendingOrdersTable.innerHTML = '';
             data.pending_orders.forEach((order) => {
                 const row = document.createElement('tr');
+                // Pending Orders Table
                 row.innerHTML = `
                     <td>${order.symbol}</td>
+                    <td>${order.order_type || ''}</td>
                     <td>${order.entry_price}</td>
                     <td>${order.stop_loss}</td>
                     <td>${order.take_profit}</td>
@@ -166,8 +194,10 @@
             openTradesTable.innerHTML = '';
             data.open_trades.forEach((trade) => {
                 const row = document.createElement('tr');
+                // Open Trades Table
                 row.innerHTML = `
                     <td>${trade.symbol}</td>
+                    <td>${trade.order_type || ''}</td>
                     <td>${trade.volume}</td>
                     <td class="${profitClass(trade.profit)}">${trade.profit}</td>
                     <td>${trade.current_price}</td>
@@ -184,6 +214,26 @@
                     </td>
                 `;
                 openTradesTable.appendChild(row);
+            });
+        });
+
+        const tradeHistoryTable = document.getElementById('trade-history');
+        socket.on('account_info', (data) => {
+            tradeHistoryTable.innerHTML = '';
+            // Show last n trades (e.g., 10)
+            const history = data.trade_history ? data.trade_history.slice(-10).reverse() : [];
+            history.forEach((trade) => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${trade.symbol}</td>
+                    <td>${trade.order_type || ''}</td>
+                    <td>${trade.volume}</td>
+                    <td class="${profitClass(trade.profit)}">${trade.profit}</td>
+                    <td>${trade.price}</td>
+                    <td>${trade.closed_at}</td>
+                    <td>${trade.comment || ''}</td>
+                `;
+                tradeHistoryTable.appendChild(row);
             });
         });
 
