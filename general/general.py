@@ -15,6 +15,7 @@ from socketio_utils import socketio
 import os
 import subprocess
 import winreg
+from flask import current_app
 
 logging.basicConfig(level=logging.DEBUG)
 
@@ -122,8 +123,6 @@ def user_profile():
     
 
 
-
-
     return render_template(
         'general/user_profile.html',
         username=username,
@@ -133,18 +132,28 @@ def user_profile():
     )
 
 
-def account_info():
-    while True:
-        account_details = get_account_details()
-        open_trades = fetch_open_trades()
-        pending_orders = fetch_pending_orders()
-        socketio.emit('account_info', {'account_details': account_details, 'open_trades': open_trades, 'pending_orders': pending_orders}, namespace='/account_info')
-        time.sleep(2)
+def account_info(app):
+    with app.app_context():
+        while True:
+            try:
+                account_details = get_account_details()
+                open_trades = fetch_open_trades()
+                pending_orders = fetch_pending_orders()
+
+                from .sl_manager import check_and_update_group_sl
+                check_and_update_group_sl(open_trades)
+
+                socketio.emit('account_info', {'account_details': account_details, 'open_trades': open_trades, 'pending_orders': pending_orders}, namespace='/account_info')
+            except Exception as e:
+                logging.error(f"Error in account_info thread: {e}")
+            time.sleep(2)
 
 @socketio.on('connect', namespace='/account_info')
 def on_connect():
+    from flask import current_app
     logging.info("Client connected to account_info namespace")
-    Thread(target=account_info,daemon=True).start()
+    app = current_app._get_current_object()
+    Thread(target=account_info, args=(app,), daemon=True).start()
 
 
 def fetch_market_price(symbol):
@@ -297,13 +306,38 @@ def confirm_signal():
             "no_of_trades": 0,
             "symbol": symbol,
             "order_type": order_type,
-            "entry_price": entry_price,
+            "entry_price": entry_price ,
             "lot_size": lot_size,
             "stop_loss": stop_loss,
             "take_profits": take_profits,
             "tickets": []
         }
 
+        # Update group data
+        group_data["no_of_trades"] = number_of_trades
+
+        # Update status to "active" if trade symbol is buy or sell
+        if order_type in ["BUY", "SELL"]:
+            group_data["status"] = "active"
+            # Use current market price for active trades
+            if tick:
+                if order_type == "BUY":
+                    group_data["entry_price"] = tick.ask
+                elif order_type == "SELL":
+                    group_data["entry_price"] = tick.bid
+            else:
+                logging.error(f"Could not fetch tick data for symbol: {symbol}")
+                group_data["entry_price"] = entry_price  # fallback to submitted entry_price
+        
+        # stop losses should adjust based on sl_management option
+        if sl_management == "break_even_advance":
+            group_data["stop_losses"] = [group_data['entry_price']] + group_data['take_profits'][:-1]
+        elif sl_management == "break_even_basic":
+            group_data["stop_losses"] = [group_data['entry_price']]*(group_data['no_of_trades']-1)
+        else:
+            group_data["stop_losses"] = [group_data['stop_loss']]*group_data['no_of_trades']
+
+        
         # Place trades
         for i in range(number_of_trades):
             logging.info(f"Placing trade {i + 1} of {number_of_trades}...")     
@@ -313,20 +347,9 @@ def confirm_signal():
             group_data["tickets"].append(ticket_id)
             logging.info(f"Ticket ID: {ticket_id}")
 
-        # Update group data
-        group_data["no_of_trades"] = number_of_trades
         
-        # stop losses should adjust based on sl_management option
-        if sl_management == "break_even_advance":
-            group_data["stop_losses"] = [group_data['stop_loss'], group_data['entry_price']] + group_data['take_profits'][:-1]
-        elif sl_management == "break_even_basic":
-            group_data["stop_losses"] = group_data['stop_losses'] = [group_data['stop_loss']]+[group_data['entry_price']]*(group_data['no_of_trades']-1)
-        else:
-            group_data["stop_losses"] = [group_data['stop_loss']]*group_data['no_of_trades']
-
-
-
         # Save group data
+        logging.info(f"Saving group data: /n {group_data}")
         add_group_order(group_id, group_data)
 
 

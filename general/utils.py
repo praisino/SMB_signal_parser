@@ -281,39 +281,3 @@ def manage_live_trades(ticket_id=None, stop_loss=None, take_profit=None, volume=
         mt5.shutdown()
         return result.retcode == mt5.TRADE_RETCODE_DONE
 
-    while True:
-        #check if get_group_orders() is not empty
-        if len(get_group_orders()) == 0:
-            print("No active group orders.")
-            time.sleep(5)
-            continue
-        # Check all live trades and update SLs if necessary
-        if len(get_group_orders()) > 0:
-            for group_info in get_group_orders().items():
-                group_data = group_info[1]
-                group_id = group_data["group_id"]
-                if group_data["status"] == "pending":
-                    # check group_data["tickets"] if an order is active
-                    for ticket_id in group_data["tickets"]:
-                        order = mt5.orders_get(ticket=ticket_id)
-                        if order is None or len(order) == 0:
-                            print(f"Order with ticket ID {ticket_id} not found.")
-                        else:
-                            group_data["status"] = "active"
-                elif group_data["status"] == "active":
-                    # check count of group_data["tickets"] that are active and if less than group_data["no_of_trades"]
-                    active_trades = 0
-                    for ticket_id in group_data["tickets"]:
-                        order = mt5.orders_get(ticket=ticket_id)
-                        if order is not None and len(order) > 0:
-                            active_trades += 1
-                    if active_trades < group_data["no_of_trades"] and active_trades > 0:
-                        group_data["status"] = "partial"
-                        # update SLs for active trades
-                        for ticket_id in group_data["tickets"]:
-                            order = mt5.orders_get(ticket=ticket_id)
-                            if order is not None and len(order) > 0: # check if order is active
-                                modify_order(ticket_id, SL=group_data["stop_losses"][active_trades-1], TP=order[0].tp, volume=order[0].volume) # update SL
-                                print(f"SL updated for ticket_id: {ticket_id}")
-                                print(f"Group Data id: {group_id}, Trade count: {active_trades}, SL: {group_data['stop_losses'][active_trades-1]}")
-

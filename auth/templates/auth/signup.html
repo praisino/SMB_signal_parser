@@ -8,33 +8,37 @@
 </head>
 <body>
     <div class="container">
-        <h2>Signup</h2>
-        <form method="POST">
-            <label for="username">Username:</label>
-            <input type="text" name="username" required>
-        
-            <label for="email">Email Address:</label>
-            <input type="email" name="email" required>
-        
-            <label for="date_of_birth">Date of Birth:</label>
-            <input type="date" name="date_of_birth" required>
-        
-            <label for="country">Country:</label>
-            <input type="text" name="country" required>
-        
-            <input type="checkbox" name="agree_terms" required>
-            <label for="agree_terms">I agree to the Terms and Conditions</label>
-        
-            <input type="checkbox" name="consent_reach">
-            <label for="consent_reach">I consent to being contacted</label>
-        
-            <label for="password">Password:</label>
-            <input type="password" name="password" required>
-        
+        <h2>Create Your Account</h2>
+        <form method="POST" autocomplete="off">
+            <label for="username">Username</label>
+            <input type="text" id="username" name="username" required autocomplete="username">
+
+            <label for="email">Email Address</label>
+            <input type="email" id="email" name="email" required autocomplete="email">
+
+            <div style="display:flex; gap:10px; margin: 10px; align-items:center;">
+                <label for="date_of_birth">Date of Birth</label>
+                <input type="date" id="date_of_birth" name="date_of_birth" required>
+            </div>
+
+            <label for="country">Country</label>
+            <input type="text" id="country" name="country" required>
+
+            <div style="text-align:left; margin: 10px 0 0 0;">
+                <input type="checkbox" id="agree_terms" name="agree_terms" required>
+                <label for="agree_terms" style="display:inline;">I agree to the Terms and Conditions</label>
+            </div>
+            <div style="text-align:left; margin: 4px 0 12px 0;">
+                <input type="checkbox" id="consent_reach" name="consent_reach">
+                <label for="consent_reach" style="display:inline;">I consent to being contacted</label>
+            </div>
+
+            <label for="password">Password</label>
+            <input type="password" id="password" name="password" required autocomplete="new-password">
+
             <button type="submit">Sign Up</button>
         </form>
-        
-        <p>Already have an account? <a href="{{ url_for('auth.login') }}">Login here</a></p>
+        <p style="margin-top:18px;">Already have an account? <a href="{{ url_for('auth.login') }}">Login here</a></p>
     </div>
 </body>
 </html>
