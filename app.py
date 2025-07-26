@@ -43,11 +43,6 @@ if __name__ == '__main__':
         except Exception as e:
             app.logger.error(f"Error initializing database: {e}")
 
-        # # Start the SL manager thread WITH app context
-        # def start_sl_manager():
-        #     with app.app_context():
-        #         run_sl_manager()
-        # Thread(target=start_sl_manager, daemon=True).start()
 
     # Run the app in debug mode
     socketio.run(app, debug=True)

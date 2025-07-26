@@ -14,10 +14,14 @@ class User(db.Model):
     agree_terms = db.Column(db.Boolean, nullable=False, default=False)
     consent_reach = db.Column(db.Boolean, nullable=False, default=False)
     password_hash = db.Column(db.String(128), nullable=False)
+    created_at = db.Column(db.DateTime, nullable=False, default=db.func.now())
+    plan = db.Column(db.String(50), nullable=True)
+    expiry = db.Column(db.DateTime, nullable=True)
     
 
     def set_password(self, password):
         self.password_hash = generate_password_hash(password)
+        return self.password_hash
 
     def check_password(self, password):
         return check_password_hash(self.password_hash, password)

@@ -3,7 +3,11 @@ from flask import render_template, request, redirect, url_for, session, flash
 from . import auth_bp
 from models import db, User
 from datetime import datetime
+import sqlitecloud
+import json
 
+with open('config.json') as config_file:
+    config = json.load(config_file)
 
 @auth_bp.route('/')
 def index():
@@ -44,12 +48,60 @@ def signup():
             date_of_birth=datetime.strptime(date_of_birth, '%Y-%m-%d'),
             country=country,
             agree_terms=agree_terms,
-            consent_reach=consent_reach
+            consent_reach=consent_reach,
+            created_at=datetime.utcnow(),
+            plan=None,
+            expiry=None            
         )
         new_user.set_password(password)
 
         db.session.add(new_user)
         db.session.commit()
+
+        # Add the user to the SQLiteCloud database here
+        conn = sqlitecloud.connect(f"sqlitecloud://cgxrsyxynz.g5.sqlite.cloud:8860/app.db?apikey={config['SQLITE_CLOUD_API_KEY']}")
+        cursor = conn.cursor()
+
+        # Convert types for SQLiteCloud
+        dob_str = new_user.date_of_birth.strftime('%Y-%m-%d')
+        created_at_str = new_user.created_at.strftime('%Y-%m-%d %H:%M:%S')
+        agree_terms_int = int(new_user.agree_terms)
+        consent_reach_int = int(new_user.consent_reach)
+
+        # Check for existing email/username in remote DB
+        cursor.execute("SELECT 1 FROM users WHERE username=? OR email=?", (new_user.username, new_user.email))
+        if cursor.fetchone():
+            conn.close()
+            flash('Username or email already exists in remote database!')
+            return redirect(url_for('auth.signup'))
+
+        cursor.execute("""
+            INSERT INTO users (username, email, date_of_birth, country, agree_terms, consent_reach, password_hash, created_at, plan, expiry)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        """, (
+            new_user.username,
+            new_user.email,
+            dob_str,
+            country,
+            agree_terms_int,
+            consent_reach_int,
+            new_user.password_hash,
+            created_at_str,
+            new_user.plan,                  
+            new_user.expiry
+        ))
+        conn.commit()
+        conn.close()
+
+        # Update the API key in the config file
+        with open('config.json', 'w') as config_file:
+            config['SQLITE_CLOUD_API_KEY'] = 'boo6WwJ9sjdMDZBZC1fijbNSx15yM5nCMdg2u5iAsPQ'
+            json.dump(config, config_file)
+        
+        # delete this part of the code.
+        
+
+        
 
         flash('Account created successfully. Please log in.')
         return redirect(url_for('auth.login'))
