@@ -98,6 +98,9 @@ def login():
             
             if response.status_code == 200:
                 auth_data = response.json()
+                # view auth_data
+                current_app.logger.info(f"Authentication successful for user: {username}")
+                current_app.logger.debug(f"Auth data: {auth_data}")
                 # Store the token and user info in session
                 session['access_token'] = auth_data['access_token']
                 session['user'] = username
