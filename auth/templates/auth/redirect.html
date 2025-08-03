@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+
+{% block extra_css %}
+<style>
+    .auth-container {
+        max-width: 450px;
+        margin: 80px auto;
+        padding: 30px;
+        background-color: #fff;
+        border-radius: 8px;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+    .message-box {
+        text-align: center;
+        margin-bottom: 25px;
+    }
+    .message-box h4 {
+        color: #2c3e50;
+        margin-bottom: 15px;
+        font-size: 1.5rem;
+    }
+    .message-box p {
+        color: #34495e;
+        font-size: 1rem;
+        line-height: 1.5;
+        margin-bottom: 20px;
+    }
+    .countdown {
+        color: #2980b9;
+        font-weight: 500;
+    }
+    .redirect-link {
+        font-size: 0.9rem;
+        color: #7f8c8d;
+    }
+    .redirect-link a {
+        color: #3498db;
+        text-decoration: none;
+    }
+    .redirect-link a:hover {
+        text-decoration: underline;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="auth-container">
+    <div class="message-box">
+        <h4>Welcome!</h4>
+        <p>{{ message }}</p>
+        <p class="countdown">
+            Redirecting in <span id="countdown">10</span> seconds
+        </p>
+        <p class="redirect-link">
+            Not redirected? <a href="{{ redirect_url }}">Click here</a>
+        </p>
+    </div>
+</div>
+
+<script>
+    let seconds = 5;
+    const countdownElement = document.getElementById('countdown');
+    
+    const countdown = setInterval(() => {
+        seconds--;
+        countdownElement.textContent = seconds;
+        
+        if (seconds <= 0) {
+            clearInterval(countdown);
+            window.location.href = "{{ redirect_url }}";
+        }
+    }, 1000);
+</script>
+{% endblock %}

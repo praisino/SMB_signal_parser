@@ -105,7 +105,16 @@ def login():
                 session['subscription_required'] = auth_data['subscription_required']
                 session['plan'] = auth_data['plan']
                 session['expiry'] = auth_data['expiry']
-                
+
+                # if session plan is not == PLN_vuoxw1pugggfn6q and subscription_required is True redirect to https://paystack.shop/pay/hm17l603wi
+                if session['plan'] != 'PLN_vuoxw1pugggfn6q' and session['subscription_required']:
+                    current_app.logger.info(f"User {username} requires subscription. Will redirect to payment page.")
+                    return render_template(
+                        'auth/redirect.html',
+                        message='Login successful! You will be redirected to the subscription page because no active subscription was found.',
+                        redirect_url="https://paystack.shop/pay/hm17l603wi"
+                    )
+
                 # Flash success message
                 current_app.logger.info(f"User {username} logged in successfully. Session info: {session}")
                 flash('Login successful!', 'success')
