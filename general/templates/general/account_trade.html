@@ -5,14 +5,25 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Account Trade - {{ account_id }}</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='order.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='general.css') }}">
     <script>
         function toggleInput(type) {
             document.getElementById('text-input').style.display = type === 'text' ? 'block' : 'none';
-            document.getElementById('image-input').style.display = type === 'image' ? 'block' : 'none';
-        }
     </script>
 </head>
 <body>
+    <nav class="nav-bar">
+        <a href="{{ url_for('general.trade_profile') }}" class="nav-brand">SmartMarketBuddy</a>
+        <div class="nav-links">
+            <a href="{{ url_for('general.trade_profile') }}" class="nav-button">Trade Profile</a>
+            <a href="{{ url_for('general.link_account') }}" class="nav-button">Link Account</a>
+            <a href="{{ url_for('auth.logout') }}" class="nav-button">Logout</a>
+        </div>
+    </nav>
+    <script>
+            document.getElementById('image-input').style.display = type === 'image' ? 'block' : 'none';
+        }
+    </script>
     <!-- Flash messages -->
     {% with messages = get_flashed_messages(with_categories=true) %}
       {% if messages %}

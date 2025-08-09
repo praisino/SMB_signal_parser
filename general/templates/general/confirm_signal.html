@@ -3,8 +3,17 @@
 <head>
     <title>Confirm Signal</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='order.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='general.css') }}">
 </head>
 <body>
+    <nav class="nav-bar">
+        <a href="{{ url_for('general.trade_profile') }}" class="nav-brand">SmartMarketBuddy</a>
+        <div class="nav-links">
+            <a href="{{ url_for('general.trade_profile') }}" class="nav-button">Trade Profile</a>
+            <a href="{{ url_for('general.link_account') }}" class="nav-button">Link Account</a>
+            <a href="{{ url_for('auth.logout') }}" class="nav-button">Logout</a>
+        </div>
+    </nav>
     <h2>Confirm Your Signal</h2>
     <form method="POST" action="{{ url_for('general.confirm_signal') }}">
         <div class="sections-horizontal">
