@@ -3,12 +3,20 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>User Profile</title>
+    <title>Trade Profile</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='general.css') }}">
     <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
     <script src="https://cdn.socket.io/4.5.4/socket.io.min.js"></script>
 </head>
 <body>
+    <nav class="nav-bar">
+        <a href="{{ url_for('general.trade_profile') }}" class="nav-brand">SmartMarketBuddy</a>
+        <div class="nav-links">
+            <a href="{{ url_for('general.trade_profile') }}" class="nav-button">Trade Profile</a>
+            <a href="{{ url_for('general.link_account') }}" class="nav-button">Link Account</a>
+            <a href="{{ url_for('auth.logout') }}" class="nav-button">Logout</a>
+        </div>
+    </nav>
     <!-- Flash messages -->
     {% with messages = get_flashed_messages(with_categories=true) %}
       {% if messages %}

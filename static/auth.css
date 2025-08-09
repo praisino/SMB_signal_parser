@@ -1,3 +1,47 @@
+/* Navigation bar styles */
+.nav-bar {
+    position: sticky;
+    top: 0;
+    background-color: #343a40;
+    padding: 1rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    z-index: 1000;
+}
+
+.nav-brand {
+    color: #fff;
+    font-size: 1.3rem;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.nav-links {
+    display: flex;
+    gap: 1rem;
+    align-items: center;
+}
+
+.nav-button {
+    background: transparent;
+    color: #fff;
+    border: 1px solid rgba(255,255,255,0.2);
+    border-radius: 4px;
+    padding: 0.5rem 1rem;
+    font-size: 0.9rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.nav-button:hover {
+    background: rgba(255,255,255,0.1);
+    border-color: rgba(255,255,255,0.3);
+}
+
+
 body {
     font-family: 'Segoe UI', Arial, sans-serif;
     background: linear-gradient(120deg, #e0e7ef 0%, #f8fafc 100%);
@@ -13,9 +57,10 @@ body {
 
 .section-header {
     background: none;
-    padding: 0;
-    border-bottom: none;
-    margin-bottom: 24px;
+    padding: 80px;
+    border-right: 80px;
+    margin-bottom: 80px;
+    text-align: left;
 }
 
 .container {

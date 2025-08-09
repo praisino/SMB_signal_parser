@@ -99,13 +99,13 @@ Enabled=1
             flash(f"Failed to launch MetaTrader 5: {e}", "error")
             return render_template('general/link_account.html')
 
-        return redirect(url_for('general.user_profile'))
+        return redirect(url_for('general.trade_profile'))
 
     return render_template('general/link_account.html')
 
 
-@general_bp.route('/user_profile')
-def user_profile():
+@general_bp.route('/trade_profile')
+def trade_profile():
     if 'user' not in session:
         return redirect(url_for('auth.login'))
 
@@ -124,7 +124,7 @@ def user_profile():
 
 
     return render_template(
-        'general/user_profile.html',
+        'general/trade_profile.html',
         username=username,
         current_time=current_time,
         account_details=account_details,
@@ -382,7 +382,7 @@ def confirm_signal():
 
 
         flash("Trades placed successfully!", "success")
-        return redirect(url_for("general.user_profile", account_id=account_id))
+        return redirect(url_for("general.trade_profile", account_id=account_id))
 
     except ValueError as e:
         logging.error(f"Value Error: {e}")
@@ -396,7 +396,7 @@ def confirm_signal():
         # Shutdown MT5 session
         mt5.shutdown()
 
-    return redirect(url_for("general.user_profile", account_id=request.form.get("account_id")))
+    return redirect(url_for("general.trade_profile", account_id=request.form.get("account_id")))
 
 
 @general_bp.route('/manage_order/<int:ticket_id>', methods=["GET", "POST"])
@@ -412,7 +412,7 @@ def manage_order(ticket_id):
         modify_order(ticket_id, SL=stop_loss, TP=take_profit, volume=volume)
         
         flash("Trade updated successfully!", "success")
-        return redirect (url_for('general.user_profile'))
+        return redirect(url_for('general.trade_profile'))
         
     else:
         # Render the trade management page
@@ -420,7 +420,7 @@ def manage_order(ticket_id):
         print("Order: ", order)
         if order is None:
             flash("Trade not found.", "danger")
-            return redirect (url_for('general.user_profile'))
+            return redirect(url_for('general.trade_profile'))
         else:
             return render_template('general/manage_order.html', order=order)
 
@@ -460,7 +460,7 @@ def close_order(symbol, ticket_id):
     else:
         print("The order is not pending, cannot be closed.")
 
-    return redirect(url_for('general.user_profile'))
+    return redirect(url_for('general.trade_profile'))
 
 
 @general_bp.route('/manage_trade/<int:ticket_id>', methods=['GET', 'POST'])
@@ -473,8 +473,8 @@ def manage_trade(ticket_id):
             success = manage_live_trades(ticket_id, stop_loss, take_profit, volume)
             if success:
                 flash("Trade updated successfully!", "success")
-                # Redirect to user profile after update
-                return redirect(url_for('general.user_profile'))
+                # Redirect to trade profile after update
+                return redirect(url_for('general.trade_profile'))
             else:
                 flash("Failed to update trade.", "danger")
                 # Stay on the manage page to allow retry
@@ -487,7 +487,7 @@ def manage_trade(ticket_id):
         trade = mt5.positions_get(ticket=ticket_id)
         if not trade or len(trade) == 0:
             flash("Trade not found.", "danger")
-            return redirect(url_for('general.user_profile'))
+            return redirect(url_for('general.trade_profile'))
         return render_template('general/manage_trade.html', trade=trade)
 
 @general_bp.route('/close_trade', methods=['POST'])
@@ -522,9 +522,7 @@ def close_trade():
     else:
         mt5.shutdown()
         flash("Trade not found.", "danger")
-    return redirect(url_for('general.user_profile'))
-
-
+    return redirect(url_for('general.trade_profile'))
 def fetch_trade_history(n=50):
     initialize_mt5()
     history = mt5.history_deals_get(datetime.now() - timedelta(days=30), datetime.now())
@@ -571,7 +569,7 @@ def close_all_pending():
     # Example:
     if not mt5.initialize():
         flash("Failed to initialize MetaTrader 5.", "danger")
-        return redirect(url_for('general.user_profile'))
+        return redirect(url_for('general.trade_profile'))
     pending_orders = mt5.orders_get()
     closed = 0
     for order in pending_orders or []:
@@ -586,14 +584,14 @@ def close_all_pending():
                 closed += 1
     mt5.shutdown()
     flash(f"Closed {closed} pending orders.", "success")
-    return redirect(url_for('general.user_profile'))
+    return redirect(url_for('general.trade_profile'))
 
 @general_bp.route('/close_all_open', methods=['POST'])
 def close_all_open():
     # Implement logic to close all open trades for the account
     if not mt5.initialize():
         flash("Failed to initialize MetaTrader 5.", "danger")
-        return redirect(url_for('general.user_profile'))
+        return redirect(url_for('general.trade_profile'))
     open_trades = mt5.positions_get()
     closed = 0
     for trade in open_trades or []:
@@ -617,6 +615,6 @@ def close_all_open():
             closed += 1
     mt5.shutdown()
     flash(f"Closed {closed} open trades.", "success")
-    return redirect(url_for('general.user_profile'))
+    return redirect(url_for('general.trade_profile'))
 
 
