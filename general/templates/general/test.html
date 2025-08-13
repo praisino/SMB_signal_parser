@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Simple Price Test</title>
+    <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+</head>
+<body>
+    <div id="price">Waiting for price updates...</div>
+    
+    <script>
+        const socket = io(window.location.origin + '/market_price', {
+            transports: ['websocket'],
+            upgrade: false,
+            forceNew: true,
+            reconnection: true,
+            reconnectionAttempts: Infinity,
+            reconnectionDelay: 1000,
+            timeout: 5000
+        });
+
+        socket.on('connect', () => {
+            console.log('Connected, subscribing to BTCUSD');
+            socket.emit('subscribe_to_market_price', { symbol: 'BTCUSD' });
+            document.getElementById('price').style.color = 'black';
+        });
+
+        socket.on('market_price', (data) => {
+            console.log('Price update:', data);
+            document.getElementById('price').innerHTML = 
+                `${data.symbol} Bid: ${data.bid} Ask: ${data.ask}`;
+        });
+
+        socket.on('disconnect', (reason) => {
+            console.log('Disconnected:', reason);
+            document.getElementById('price').style.color = 'red';
+        });
+    </script>
+</body>
+</html>

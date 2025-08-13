@@ -42,35 +42,34 @@
                             <option value="SELL_LIMIT" {% if parsed_data.order_type == 'SELL_LIMIT' %}selected{% endif %}>Sell Limit</option>
                         </optgroup>
                     </select>
-                    
+                                        
+                    <!-- Price Information Box -->
+                    <div class="price-info-box">
+                        <h4>Price</h4>
+                        <div class="price-columns">
+                            <div class="market-price-column">
+                                <h5>Market Price</h5>
+                                <div id="current-price">Loading price...</div>
+                            </div>
+                            <div class="entry-price-column">
+                                <h5>Entry Price</h5>
+                                <input type="number" id="entry_price" name="entry_price" step="0.00001" value="{{ '{:.5f}'.format(parsed_data.entry_price) if parsed_data.entry_price else '' }}" placeholder="Loading..." required>
+                            </div>
+                        </div>
+                    </div>
                     <!-- Lot Size -->
                     <label for="lot_size">Lot Size:</label>
                     <input type="number" id="lot_size" name="lot_size" step="0.01" value="{{ default_lot_size }}" required>
-
-                    
-                    <table style="width:100%; border:none;">
-                        <tr>
-                            <td style="vertical-align:top; border:none;">
-                                <!-- Current Market Price -->
-                                <label id="current_price">Current Market Price: </label>
-                                <span id="current-price"></span>
-                            </td>
-                            <td style="vertical-align:top; border:none;">
-                                <!-- Entry Price -->
-                                <label for="entry_price">Entry Price:</label>
-                                <input type="number" id="entry_price" name="entry_price" step="0.0001" value="{{ '{:.4f}'.format(parsed_data.entry_price) if parsed_data.entry_price else '' }}" required>
-                            </td>
-                        </tr>
-                    </table>
-                    <!-- Stop Loss -->
-                    <label for="stop_loss">Stop Loss:</label>
-                    <input type="number" id="stop_loss" name="stop_loss" step="0.0001" value="{{ parsed_data.stop_loss }}" required>    
                 </div>
             </section>
         
             <section class="confirm_signal_B">
                 <div class="take_profits">
-                    <h4>Take Profits</h4>
+                    <h4>Stop Loss & Take Profits</h4>
+                    <!-- Stop Loss -->
+                    <label for="stop_loss">Stop Loss:</label>
+                    <input type="number" id="stop_loss" name="stop_loss" step="0.0001" value="{{ parsed_data.stop_loss }}" required>
+                    <!-- Take Profits -->
                     <label for="take_profits">Take Profits:</label>
                     <span id="tp-container">
                         {% for tp in parsed_data.take_profits %}
@@ -97,7 +96,6 @@
         </div>
     </form>
 
-    <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
     <script src="https://cdn.socket.io/4.5.4/socket.io.min.js"></script>
     <script>
         // Add dynamic TP inputs
@@ -112,33 +110,72 @@
             container.appendChild(document.createElement('br'));
         });
 
-        // // Fetch current market price for parsed_data.instrument
-        // const currentPriceElement = document.getElementById('current-price');
-        // const socket = io('/market_price');
+        // Configure Socket.IO connection
+        const socket = io(window.location.origin + '/market_price', {
+            reconnection: true,
+            reconnectionAttempts: 10,
+            reconnectionDelay: 1000,
+            reconnectionDelayMax: 5000,
+            timeout: 10000,
+            autoConnect: true
+        });
+        
+        const instrument = "{{ parsed_data.instrument }}";
+        let reconnectTimer = null;
 
-        // // Subscribe to market price updates
-        // const instrument = "{{ parsed_data.instrument }}"; // Instrument passed from Flask
-        // socket.emit('market_price', { symbol: instrument });
+        // Connection event handlers
+        socket.on('connect', () => {
+            console.log('Connected to market_price namespace');
+            clearTimeout(reconnectTimer);
+            socket.emit('subscribe_to_market_price', { symbol: instrument });
+            document.getElementById('current-price').style.color = '';  // Reset color
+        });
 
-        // // Update current price element with market price
-        // socket.on('market_price', (data) => {
-        //     if (data.symbol === instrument) {
-        //         currentPriceElement.textContent = data.price;
-        //     }
-        // });
+        socket.on('connect_error', (error) => {
+            console.log('Connection error:', error);
+            document.getElementById('current-price').style.color = '#ff0000';
+        });
 
-        const socket = io.connect(window.location.origin + '/market_price');
-
-        // Subscribe to market price updates
-        const instrument = "{{ parsed_data.instrument }}"; // Instrument passed from Flask
-        socket.emit('subscribe_to_market_price', { symbol: instrument });
-
-        // Update the current price on receiving a price update
-        socket.on('market_price', (data) => {
-            if (data.symbol === instrument) {
-                const currentPriceElement = document.getElementById('current-price');
-                currentPriceElement.textContent = data.price.toFixed(4); // Format as needed
+        socket.on('disconnect', (reason) => {
+            console.log('Disconnected from market_price namespace:', reason);
+            document.getElementById('current-price').style.color = '#ff0000';
+            
+            // Attempt to reconnect after 1 second if not auto-reconnecting
+            if (reason === 'io server disconnect') {
+                reconnectTimer = setTimeout(() => {
+                    socket.connect();
+                }, 1000);
             }
+        });
+
+        // Update price display when we receive data
+        socket.on('market_price', (data) => {
+            console.log('Received price update:', data);
+            
+            if (data && data.symbol === instrument) {
+                const currentPriceElement = document.getElementById('current-price');
+                const orderType = document.getElementById('order_type').value;
+                const price = orderType.includes('BUY') ? data.ask : data.bid;
+
+                // Update the price display
+                currentPriceElement.innerHTML = `
+                    <div class="price-row"><span style="color: #000">Ask:</span> <span style="color: #28a745">${Number(data.ask).toFixed(4)}</span></div>
+                    <div class="price-row"><span style="color: #000">Bid:</span> <span style="color: #dc3545">${Number(data.bid).toFixed(4)}</span></div>
+                    <div class="price-row spread">Spread: <span style="color: #6c757d">${data.spread}</span></div>
+                `;
+
+                // Update entry price placeholder if empty
+                const entryPriceInput = document.getElementById('entry_price');
+                if (entryPriceInput && !entryPriceInput.value) {
+                    entryPriceInput.placeholder = price.toFixed(1);
+                }
+            }
+        });
+
+        // Update price display when order type changes
+        document.getElementById('order_type').addEventListener('change', function() {
+            console.log('Order type changed:', this.value);
+            socket.emit('subscribe_to_market_price', { symbol: instrument });
         });
 
 

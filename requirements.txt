@@ -6,6 +6,7 @@ Flask-Migrate==4.0.5
 Flask-Login==0.6.3
 Flask-WTF==1.2.1
 Flask-CORS==6.0.1
+pywebview==4.4.1
 
 # Database
 SQLAlchemy==2.0.28

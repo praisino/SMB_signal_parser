@@ -1,5 +1,6 @@
 from flask import render_template, session, redirect, url_for, request, jsonify, flash, copy_current_request_context
 from datetime import datetime, timedelta
+import json
 import pytz
 from . import general_bp
 from .utils import initialize_mt5, get_account_details, fetch_open_trades, fetch_pending_orders, place_trade, modify_order, add_group_order, get_group_order, get_group_order_count, manage_live_trades
@@ -134,40 +135,62 @@ def trade_profile():
 
 def account_info(app):
     with app.app_context():
+        last_data = {
+            'account_details': None,
+            'open_trades': None,
+            'pending_orders': None,
+            'trade_history': None
+        }
+        
         while True:
             try:
-                account_details = get_account_details()
-                open_trades = []
-                pending_orders = []
-                trade_history = []
+                # Collect new data
+                new_data = {}
+                
                 try:
-                    open_trades = fetch_open_trades()
+                    new_data['account_details'] = get_account_details()
+                except Exception as e:
+                    logging.info(f"Failed to get account details: {e}")
+                    new_data['account_details'] = last_data.get('account_details', {})
+
+                try:
+                    new_data['open_trades'] = fetch_open_trades()
                 except Exception as e:
                     logging.info(f"No open trades available: {e}")
+                    new_data['open_trades'] = []
+
                 try:
-                    pending_orders = fetch_pending_orders()
+                    new_data['pending_orders'] = fetch_pending_orders()
                 except Exception as e:
                     logging.info(f"No pending orders available: {e}")
+                    new_data['pending_orders'] = []
+
                 try:
-                    trade_history = fetch_trade_history(5)
+                    new_data['trade_history'] = fetch_trade_history(5)
                 except Exception as e:
                     logging.info(f"No trade history available: {e}")
+                    new_data['trade_history'] = []
 
-                try:
-                    from .sl_manager import check_and_update_group_sl
-                    check_and_update_group_sl(open_trades)
-                except Exception as e:
-                    logging.info(f"SL manager not applied: {e}")
+                # Check if there are meaningful changes
+                has_changes = any(
+                    json.dumps(new_data.get(key)) != json.dumps(last_data.get(key))
+                    for key in new_data
+                )
 
-                socketio.emit('account_info', {
-                    'account_details': account_details,
-                    'open_trades': open_trades,
-                    'pending_orders': pending_orders,
-                    'trade_history': trade_history
-                }, namespace='/account_info')
+                if has_changes:
+                    try:
+                        from .sl_manager import check_and_update_group_sl
+                        check_and_update_group_sl(new_data['open_trades'])
+                    except Exception as e:
+                        logging.info(f"SL manager not applied: {e}")
+
+                    socketio.emit('account_info', new_data, namespace='/account_info')
+                    last_data = new_data.copy()
+                    
             except Exception as e:
                 logging.error(f"Error in account_info thread: {e}")
-            time.sleep(2)
+                
+            time.sleep(1)  # Check every second but only emit on changes
 
 @socketio.on('connect', namespace='/account_info')
 def on_connect():
@@ -178,20 +201,67 @@ def on_connect():
 
 
 def fetch_market_price(symbol):
+    """Fetch and emit market price updates."""
+    from . import utils
+    import time
+    
+    # Initialize MT5 once at the start
+    if not mt5.initialize():
+        utils.initialize_mt5()
+    
+    # Enable symbol for market data
+    if not mt5.symbol_select(symbol, True):
+        logging.error(f"Failed to enable symbol {symbol}")
+        return
+    
+    # Cache for last emitted price
+    last_data = {'bid': None, 'ask': None}
+        
     while True:
-        # Fetch market price from MetaTrader 5 or your trading API
-        tick = mt5.symbol_info_tick(symbol)
-        if tick:
-            current_price = tick.ask  # Use `tick.bid` or other price data as needed
-            socketio.emit('market_price', {'symbol': symbol, 'price': current_price}, namespace='/market_price')
-        time.sleep(2)  # Adjust the interval based on your requirements
+        try:
+            tick = mt5.symbol_info_tick(symbol)
+            if tick:
+                # Check if price has changed
+                if tick.bid != last_data['bid'] or tick.ask != last_data['ask']:
+                    data = {
+                        'symbol': symbol,
+                        'bid': tick.bid,
+                        'ask': tick.ask,
+                        'spread': mt5.symbol_info(symbol).spread
+                    }
+                    socketio.emit('market_price', data, namespace='/market_price')
+                    
+                    # Update last emitted price
+                    last_data['bid'] = tick.bid
+                    last_data['ask'] = tick.ask
+                
+        except Exception as e:
+            logging.error(f"Error fetching price: {e}")
+            if not mt5.initialize():
+                utils.initialize_mt5()
+                
+        time.sleep(2)  # Update every 2 seconds
 
 @socketio.on('subscribe_to_market_price', namespace='/market_price')
 def handle_market_price_subscription(data):
     symbol = data.get('symbol')
-    if symbol:
-        logging.info(f"Client subscribed to market price updates for symbol: {symbol}")
-        Thread(target=fetch_market_price, args=(symbol,), daemon=True).start()
+    if not symbol:
+        return
+
+    logging.info(f"Client subscribed to market price updates for symbol: {symbol}")
+
+    # Stop any existing thread for this symbol (if exists)
+    if hasattr(handle_market_price_subscription, 'threads'):
+        old_threads = handle_market_price_subscription.threads.get(symbol, [])
+        for thread in old_threads:
+            thread.join(timeout=1)
+    else:
+        handle_market_price_subscription.threads = {}
+        
+    # Start new thread
+    thread = Thread(target=fetch_market_price, args=(symbol,), daemon=True)
+    handle_market_price_subscription.threads[symbol] = [thread]
+    thread.start()
 
 
 
@@ -426,6 +496,11 @@ def manage_order(ticket_id):
 
         
 
+# Test route for price updates
+@general_bp.route('/test')
+def test_page():
+    return render_template('general/test.html')
+
 # Handle Close order
 @general_bp.route('/close_order/<string:symbol>/<int:ticket_id>', methods=["GET"])
 def close_order(symbol, ticket_id):
@@ -524,35 +599,41 @@ def close_trade():
         flash("Trade not found.", "danger")
     return redirect(url_for('general.trade_profile'))
 def fetch_trade_history(n=50):
-    initialize_mt5()
-    history = mt5.history_deals_get(datetime.now() - timedelta(days=30), datetime.now())
-    mt5.shutdown()
-    trades = []
-    mt5_order_types = {
-        "0": "BUY",
-        "1": "SELL",
-        "2": "BUY_LIMIT",
-        "3": "SELL_LIMIT",
-        "4": "BUY_STOP",
-        "5": "SELL_STOP",
-        "6": "BUY_STOP_LIMIT",
-        "7": "SELL_STOP_LIMIT",
-    }
-    if history:
-        for deal in history[-n:]:
-            trades.append({
-                "id": deal.ticket,
-                "symbol": deal.symbol,
-                "order_type": mt5_order_types.get(str(deal.type), "UNKNOWN"),
-                "volume": deal.volume,
-                "profit": round(deal.profit, 2),
-                "price": deal.price,  # Use deal.price instead of price_open
-                "stop_loss": getattr(deal, "sl", ""),
-                "take_profit": getattr(deal, "tp", ""),
-                "closed_at": datetime.fromtimestamp(deal.time).strftime('%Y-%m-%d %H:%M:%S') if hasattr(deal, "time") else "",
-                "comment": getattr(deal, "comment", ""),
-            })
-    return trades
+    try:
+        initialize_mt5()
+        history = mt5.history_deals_get(datetime.now() - timedelta(days=30), datetime.now())
+        trades = []
+        mt5_order_types = {
+            "0": "BUY",
+            "1": "SELL",
+            "2": "BUY_LIMIT",
+            "3": "SELL_LIMIT",
+            "4": "BUY_STOP",
+            "5": "SELL_STOP",
+            "6": "BUY_STOP_LIMIT",
+            "7": "SELL_STOP_LIMIT",
+        }
+        if history:
+            for deal in history[-n:]:
+                trades.append({
+                    "id": deal.ticket,
+                    "symbol": deal.symbol,
+                    "order_type": mt5_order_types.get(str(deal.type), "UNKNOWN"),
+                    "volume": deal.volume,
+                    "profit": round(deal.profit, 2),
+                    "price": deal.price,
+                    "current_price": None,  # Not applicable for historical deals
+                    "stop_loss": getattr(deal, "sl", None),
+                    "take_profit": getattr(deal, "tp", None),
+                    "time": datetime.fromtimestamp(deal.time).strftime('%Y-%m-%d %H:%M:%S'),
+                    "comment": deal.comment,
+                })
+        return trades
+    except Exception as e:
+        logging.error(f"Error fetching trade history: {e}")
+        raise
+    finally:
+        mt5.shutdown()
 
 @general_bp.route('/full_history')
 def full_history():
@@ -616,5 +697,3 @@ def close_all_open():
     mt5.shutdown()
     flash(f"Closed {closed} open trades.", "success")
     return redirect(url_for('general.trade_profile'))
-
-

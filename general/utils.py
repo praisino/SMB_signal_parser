@@ -62,17 +62,34 @@ def fetch_pending_orders():
     
     pending_orders = []
     for order in orders:
+        # Get fresh market price
+        tick = mt5.symbol_info_tick(order.symbol)
+        if tick is None:
+            logging.warning(f"Could not get current price for {order.symbol}")
+            continue
+            
+        # Calculate correct market price based on order type
+        is_buy = order.type in [mt5.ORDER_TYPE_BUY_LIMIT, mt5.ORDER_TYPE_BUY_STOP]
+        market_price = tick.ask if is_buy else tick.bid
+            
+        try:
+            market_entry_diff = abs(round(market_price - order.price_open, order.digits))
+        except Exception as e:
+            logging.error(f"Error calculating price difference for order {order.ticket}: {e}")
+            market_entry_diff = 0
+            
         pending_orders.append({
             "ticket": order.ticket,
             "symbol": order.symbol,
-            "entry_price": order.price_open,
-            "stop_loss": order.sl,
-            "take_profit": order.tp,
-            "market_entry_price": order.price_current,
-            "market_entry_difference": abs(round(order.price_current - order.price_open, 2)),
+            "entry_price": round(order.price_open, order.digits),
+            "stop_loss": round(order.sl, order.digits) if order.sl else None,
+            "take_profit": round(order.tp, order.digits) if order.tp else None,
+            "market_entry_price": round(market_price, order.digits),
+            "market_entry_difference": market_entry_diff,
+            "volume": order.volume_current,  # Added volume
             "close": "", # Placeholder for close column
             "manage": "", # Placeholder for manage column
-            "order_type": mt5_order_types.get(str(order.type), "UNKNOWN"),  # convert to string and map mt5 order types to string
+            "order_type": mt5_order_types.get(str(order.type), "UNKNOWN"),
         })
     return pending_orders
 
@@ -107,16 +124,25 @@ def place_trade(symbol, order_type, lot_size, stop_loss, tp, entry_price=None):
             if not mt5.symbol_select(symbol, True):
                 raise ValueError(f"Symbol {symbol} is not available or cannot be activated.")
 
-        # Ensure the filling mode is supported
+        # Get available filling modes for the symbol
         filling_modes = symbol_info.filling_mode
-        if mt5.ORDER_FILLING_FOK & filling_modes:
-            filling_mode = mt5.ORDER_FILLING_FOK
-        elif mt5.ORDER_FILLING_IOC & filling_modes:
+        
+        # Try different filling modes in order of preference
+        if filling_modes == 0:  # If no specific filling mode is set
             filling_mode = mt5.ORDER_FILLING_IOC
-        elif filling_modes & mt5.ORDER_FILLING_RETURN:
-            filling_mode = mt5.ORDER_FILLING_RETURN
         else:
-            raise ValueError("Unsupported filling mode for this symbol.")
+            # Try each filling mode in order of preference
+            if mt5.ORDER_FILLING_FOK & filling_modes:
+                filling_mode = mt5.ORDER_FILLING_FOK
+            elif mt5.ORDER_FILLING_IOC & filling_modes:
+                filling_mode = mt5.ORDER_FILLING_IOC
+            elif mt5.ORDER_FILLING_RETURN & filling_modes:
+                filling_mode = mt5.ORDER_FILLING_RETURN
+            else:
+                # Default to IOC if no specific mode is supported
+                filling_mode = mt5.ORDER_FILLING_IOC
+                
+        logging.debug(f"Using filling mode: {filling_mode} for symbol {symbol}")
 
         # Validate market prices
         tick = mt5.symbol_info_tick(symbol)
@@ -158,10 +184,12 @@ def place_trade(symbol, order_type, lot_size, stop_loss, tp, entry_price=None):
             "price": price,
             "sl": stop_loss,
             "tp": tp,
-            "deviation": 10,
+            "deviation": 20,  # Increased deviation for better fill probability
             "magic": 234000,
             "comment": "Trade from Signal Parser",
             "type_filling": filling_mode,
+            "type_time": mt5.ORDER_TIME_GTC,  # Good Till Cancelled
+            "expert": 0,  # Expert Advisor ID
         }
 
         logging.debug(f"Trade Request: {trade_request}")
@@ -169,17 +197,29 @@ def place_trade(symbol, order_type, lot_size, stop_loss, tp, entry_price=None):
 
         # Send the trade request
         result = mt5.order_send(trade_request)
-
-        # Get ticket ID of current trade
-        ticket_id = result.order
         
-
-        # Log detailed result
+        if result is None:
+            raise ValueError("order_send() returned None")
+            
+        logging.debug(f"Trade Result: {result}")
+        logging.debug(f"Return Code: {result.retcode}")
+        logging.debug(f"Result Comment: {result.comment}")
+        
+        # Check specific return codes
         if result.retcode != mt5.TRADE_RETCODE_DONE:
-            raise ValueError(f"Trade failed: {result.comment}")
-        print(f"Trade successful: {result}")
-
-        return ticket_id
+            error_desc = {
+                mt5.TRADE_RETCODE_REQUOTE: "Requote occurred",
+                mt5.TRADE_RETCODE_REJECT: "Request rejected",
+                mt5.TRADE_RETCODE_INVALID: "Invalid request",
+                mt5.TRADE_RETCODE_INVALID_VOLUME: "Invalid volume",
+                mt5.TRADE_RETCODE_INVALID_PRICE: "Invalid price",
+                mt5.TRADE_RETCODE_INVALID_STOPS: "Invalid stops",
+            }.get(result.retcode, f"Unknown error code: {result.retcode}")
+            
+            raise ValueError(f"Trade failed: {result.comment}. {error_desc}")
+            
+        logging.info(f"Trade successful - Ticket ID: {result.order}")
+        return result.order
     finally:
         mt5.shutdown()
 

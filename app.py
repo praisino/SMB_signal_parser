@@ -44,5 +44,5 @@ if __name__ == '__main__':
             app.logger.error(f"Error initializing database: {e}")
 
 
-    # Run the app in debug mode
-    socketio.run(app, debug=True)
+    # Run the app in debug mode with threading
+    socketio.run(app, debug=True, allow_unsafe_werkzeug=True)

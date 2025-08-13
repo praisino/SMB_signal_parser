@@ -85,7 +85,7 @@ CANONICAL_ALIASES = {
 
     # Crypto
     "BTCUSD": [
-        "BTCUSD", "BTCUSDM", "BTC", "XBTUSD", "BTC-USD", "BTCUSDm", "BTCUSD.pro", "BTCUSDmicro"
+        "BTCUSD", "BTCUSDM", "BTC", "XBTUSD", "BTC-USD", "BTCUSDm", "BTCUSD.pro", "BTCUSDmicro", "BTC.std"
     ],
     "ETHUSD": [
         "ETHUSD", "ETHUSDM", "ETH", "ETH-USD", "ETHUSDm", "ETHUSD.pro", "ETHUSDmicro"
@@ -150,8 +150,14 @@ def get_broker_symbol_map():
     if not mt5.initialize():
         raise RuntimeError("MT5 Initialization failed.")
     symbols = mt5.symbols_get()
+    if not symbols:
+        raise RuntimeError("Failed to get symbols from MT5")
+        
+    # Debug: Print available symbols
+    print("Available symbols:")
+    for s in symbols:
+        print(f"Symbol: {s.name}")
     
-    mt5.shutdown()
     broker_map = {}
     for s in symbols:
         name = s.name
@@ -185,15 +191,18 @@ def find_best_symbol(user_input, broker_map):
 
 # Usage in your signal parser:
 def parse_signal_with_llm(cleaned_signal):
-    # Define known instruments and their mappings
-    get_broker_symbol_map()
+    # Initialize MT5 if needed
+    mt5.shutdown()  # Ensure clean state
+    if not mt5.initialize():
+        raise RuntimeError("MT5 initialization failed")
 
     data = {
         "instrument": None,
         "order_type": None,
-        "entry_price": [],
+        "entry_price": None,
         "stop_loss": None,
-        "take_profits": []
+        "take_profits": [],
+        "market_price": None
     }
 
     # Extract order type (BUY/SELL)
@@ -217,21 +226,56 @@ def parse_signal_with_llm(cleaned_signal):
         raise ValueError(f"Could not find a matching symbol for {user_symbol}")
     data['instrument'] = actual_symbol
 
-    # Extract entry prices (before SL or TP), including decimals
-    entry_price_section = cleaned_signal.split('sl')[0].split('tp')[0]
-    entry_prices = re.findall(r'\d+\.\d+|\d+', entry_price_section)
-    print(entry_prices)
+    # Extract entry prices (before SL or TP), excluding TP and SL values
+    # First remove all TP and SL patterns from the signal for entry price extraction
+    entry_signal = re.sub(r'(?:TP|SL)\s*\d+\.?\d*', '', cleaned_signal, flags=re.IGNORECASE)
+    # Find numbers after the instrument and order type
+    entry_prices = []
+    if data['instrument'] and data['order_type']:
+        signal_parts = entry_signal.split()
+        start_idx = -1
+        for i, part in enumerate(signal_parts):
+            if data['instrument'].lower() in part.lower() or data['order_type'].lower() in part.lower():
+                start_idx = i
+        if start_idx >= 0:
+            remaining_text = ' '.join(signal_parts[start_idx+1:])
+            entry_prices = re.findall(r'\d+\.?\d*', remaining_text)
+    
+    # Get current market price
+    tick = mt5.symbol_info_tick(data['instrument'])
+    if not tick:
+        # Check if symbol exists and is enabled
+        symbol_info = mt5.symbol_info(data['instrument'])
+        if not symbol_info:
+            raise ValueError(f"Symbol {data['instrument']} not found in broker")
+        if not symbol_info.visible:
+            # Try to enable symbol for quotes
+            if not mt5.symbol_select(data['instrument'], True):
+                raise ValueError(f"Symbol {data['instrument']} exists but cannot be enabled for trading")
+            tick = mt5.symbol_info_tick(data['instrument'])
+            if not tick:
+                raise ValueError(f"Unable to get market price for {data['instrument']} even after enabling")
+    
+    # Store market price based on order type
+    data['market_price'] = tick.ask if data["order_type"] == "BUY" else tick.bid
+    
+    # Set entry price - either from signal or current market price
     if entry_prices:
-        entries = list(map(float, entry_prices))
-        # If range, pick correct value based on order type
-        if len(entries) > 1:
-            if data["order_type"] == "BUY":
-                data["entry_price"] = max(entries[:2])
-            elif data["order_type"] == "SELL":
-                data["entry_price"] = min(entries[:2])
-        else:
-            data["entry_price"] = entries[0]
-    print(data["entry_price"])
+        data["entry_price"] = float(entry_prices[0])
+    else:
+        # If no entry price found, use current market price (market order)
+        data["entry_price"] = data['market_price']
+        
+    # Adjust order type based on entry price vs market price
+    price_diff = data['market_price'] * 0.00001  # Small buffer for comparison
+    
+    if abs(data["entry_price"] - data['market_price']) <= price_diff:
+        # Price is very close to market price - treat as market order
+        data['order_type'] = data['order_type']  # Keep as BUY or SELL
+    elif data["entry_price"] > data['market_price'] + price_diff:
+        data['order_type'] = "BUY_STOP" if data['order_type'] == "BUY" else "SELL_LIMIT"
+    elif data["entry_price"] < data['market_price'] - price_diff:
+        data['order_type'] = "BUY_LIMIT" if data['order_type'] == "BUY" else "SELL_STOP"
 
     # Extract stop loss (SL)
     sl_match = re.search(r'SL\d+\.?\d*', cleaned_signal, re.IGNORECASE)
@@ -250,20 +294,8 @@ def parse_signal_with_llm(cleaned_signal):
     # Remove duplicate take profits
     data["take_profits"] = list(dict.fromkeys(data["take_profits"]))
 
-    # Update data['order_type'] based on mt5.symbol_info_tick(symbol)
-    symbol = data['instrument']
-
-    mt5.initialize()
-    tick = mt5.symbol_info_tick(symbol)
-    if not tick:
-        raise ValueError(f"Unable to retrieve market price for {symbol}.")
-    market_price = tick.ask
-    
-
-    # Adjust order type for pending orders
-    if data['entry_price'] > market_price + (market_price * 0.00001):
-        data['order_type'] = "BUY_STOP" if data['order_type'].startswith("BUY") else "SELL_LIMIT"
-    elif data['entry_price'] < market_price - (market_price * 0.00001):
-        data['order_type'] = "BUY_LIMIT" if data['order_type'].startswith("BUY") else "SELL_STOP"
+    # Remove market_price from returned data as it's only used internally
+    if 'market_price' in data:
+        del data['market_price']
 
     return data

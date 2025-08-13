@@ -41,3 +41,38 @@ table th {
 .button:hover {
     background-color: #0056b3;
 }
+
+/* Price display styling */
+#current-price {
+    font-family: 'Courier New', monospace;
+    background: #f8f9fa;
+    padding: 15px;
+    border-radius: 5px;
+    border: 1px solid #dee2e6;
+    margin: 10px 0;
+    display: inline-block;
+    min-width: 300px;
+    text-align: center;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+#current-price span {
+    font-weight: bold;
+    font-size: 1.1em;
+    margin: 0 5px;
+}
+
+/* Entry price input styling */
+#entry_price {
+    font-family: 'Courier New', monospace;
+    padding: 8px;
+    border: 1px solid #ced4da;
+    border-radius: 4px;
+    width: 150px;
+    text-align: right;
+}
+
+#entry_price::placeholder {
+    color: #6c757d;
+    opacity: 0.8;
+}

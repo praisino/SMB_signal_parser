@@ -159,94 +159,230 @@
         // Connect to Socket.IO server
         const socket = io('/account_info');
         
-        // Populate Linked Account table from socketio /account_info namespace
+        // Socket.IO connection handling
+        socket.on('connect', () => {
+            console.log('Connected to server');
+        });
+        
+        socket.on('connect_error', (error) => {
+            console.error('Connection error:', error);
+        });
+        
+        socket.on('disconnect', (reason) => {
+            console.log('Disconnected:', reason);
+        });
+        
+        // Initialize DOM elements and maps
         const linkedAccountTable = document.getElementById('linked-account');
-
-        socket.on('account_info', (data) => {
-            linkedAccountTable.innerHTML = '';
-            const row = document.createElement('tr');
-            const profitClassName = profitClass(data.account_details['profit']);
-            row.innerHTML = `
-                <td>${data.account_details['login']}</td>
-                <td>${data.account_details['balance']}</td>
-                <td>${data.account_details['equity']}</td>
-                <td class="${profitClassName}">${data.account_details['profit']}</td>
-                <td>${data.account_details['leverage']}</td>
-                <td>${data.account_details['currency']}</td>
-            `;
-            linkedAccountTable.appendChild(row);
-        });
-
         const pendingOrdersTable = document.getElementById('pending-orders');
+        const pendingOrdersMap = new Map(); // Store pending orders by ticket ID
+
+        // Track the last received data to prevent unnecessary updates
+        let lastData = null;
+        
+        // Single event handler for account_info
         socket.on('account_info', (data) => {
-            pendingOrdersTable.innerHTML = '';
-            data.pending_orders.forEach((order) => {
-                const row = document.createElement('tr');
-                // Pending Orders Table
-                row.innerHTML = `
-                    <td>${order.symbol}</td>
-                    <td>${order.order_type || ''}</td>
-                    <td>${order.entry_price}</td>
-                    <td>${order.stop_loss}</td>
-                    <td>${order.take_profit}</td>
-                    <td>${order.market_entry_difference}</td>
-                    <td>
-                        <button type="button"><a href="/close_order/${order.symbol}/${order.ticket}">Close</a></button>
-                    </td>
-                    <td>
-                        <button type="button"><a href="/manage_order/${order.ticket}">Manage</a></button>
-                    </td>
-                `;
-                pendingOrdersTable.appendChild(row);
-            });
+            console.log('Received account info:', data);
+            
+            // Check if data is actually different from last update
+            if (lastData && JSON.stringify(data) === JSON.stringify(lastData)) {
+                return; // Skip if nothing changed
+            }
+            
+            lastData = JSON.parse(JSON.stringify(data)); // Deep copy
+            
+            // Update account details
+            if (data.account_details) {
+                requestAnimationFrame(() => {
+                    const accountDetails = data.account_details;
+                    const row = linkedAccountTable.querySelector('tr') || document.createElement('tr');
+                    const profitClassName = profitClass(accountDetails['profit']);
+                    
+                    // Only update content if it changed
+                    const newContent = `
+                        <td>${accountDetails['login'] || 'N/A'}</td>
+                        <td>${accountDetails['balance'] || '0.00'}</td>
+                        <td>${accountDetails['equity'] || '0.00'}</td>
+                        <td class="${profitClassName}">${accountDetails['profit'] || '0.00'}</td>
+                        <td>${accountDetails['leverage'] || 'N/A'}</td>
+                        <td>${accountDetails['currency'] || 'N/A'}</td>
+                    `;
+                    
+                    if (row.innerHTML !== newContent) {
+                        row.innerHTML = newContent;
+                        if (!row.parentNode) {
+                            linkedAccountTable.innerHTML = '';
+                            linkedAccountTable.appendChild(row);
+                        }
+                    }
+                });
+            }
+            
+            // Update pending orders
+            if (data.pending_orders) {
+                requestAnimationFrame(() => {
+                    const currentTickets = new Set();
+                    data.pending_orders.forEach((order) => {
+                        currentTickets.add(order.ticket);
+                        const rowId = `pending-${order.ticket}`;
+                        
+                        if (pendingOrdersMap.has(order.ticket)) {
+                            const existingRow = pendingOrdersMap.get(order.ticket);
+                            // Only update if content changed
+                            const newContent = generatePendingOrderHTML(order);
+                            if (existingRow.innerHTML !== newContent) {
+                                existingRow.innerHTML = newContent;
+                            }
+                        } else {
+                            const row = document.createElement('tr');
+                            row.id = rowId;
+                            row.innerHTML = generatePendingOrderHTML(order);
+                            pendingOrdersTable.appendChild(row);
+                            pendingOrdersMap.set(order.ticket, row);
+                        }
+                    });
+                    
+                    // Remove rows for orders that no longer exist
+                    pendingOrdersMap.forEach((row, ticket) => {
+                        if (!currentTickets.has(ticket)) {
+                            row.remove();
+                            pendingOrdersMap.delete(ticket);
+                        }
+                    });
+                });
+            }
         });
+        
+        function generatePendingOrderHTML(order) {
+            return `
+                <td>${order.symbol}</td>
+                <td>${order.order_type || ''}</td>
+                <td>${order.entry_price}</td>
+                <td>${order.stop_loss}</td>
+                <td>${order.take_profit}</td>
+                <td>${order.market_entry_difference}</td>
+                <td>
+                    <button type="button"><a href="/close_order/${order.symbol}/${order.ticket}">Close</a></button>
+                </td>
+                <td>
+                    <button type="button"><a href="/manage_order/${order.ticket}">Manage</a></button>
+                </td>
+            `;
+        }
+
+        function updatePendingOrderRow(row, order) {
+            row.innerHTML = `
+                <td>${order.symbol}</td>
+                <td>${order.order_type || ''}</td>
+                <td>${order.entry_price}</td>
+                <td>${order.stop_loss}</td>
+                <td>${order.take_profit}</td>
+                <td>${order.market_entry_difference}</td>
+                <td>
+                    <button type="button"><a href="/close_order/${order.symbol}/${order.ticket}">Close</a></button>
+                </td>
+                <td>
+                    <button type="button"><a href="/manage_order/${order.ticket}">Manage</a></button>
+                </td>
+            `;
+        }
 
         const openTradesTable = document.getElementById('open-trades');
-        socket.on('account_info', (data) => {
-
-            openTradesTable.innerHTML = '';
-            data.open_trades.forEach((trade) => {
-                const row = document.createElement('tr');
-                // Open Trades Table
-                row.innerHTML = `
-                    <td>${trade.symbol}</td>
-                    <td>${trade.order_type || ''}</td>
-                    <td>${trade.volume}</td>
-                    <td class="${profitClass(trade.profit)}">${trade.profit}</td>
-                    <td>${trade.current_price}</td>
-                    <td>${trade.stop_loss}</td>
-                    <td>${trade.take_profit}</td>
-                    <td>
-                        <form method="POST" action="/close_trade">
-                            <input type="hidden" name="ticket_id" value="${trade.ticket}">
-                            <button type="submit">Close</button>
-                        </form>
-                    </td>
-                    <td>
-                        <a href="/manage_trade/${trade.ticket}" class="button">Manage</a>
-                    </td>
-                `;
-                openTradesTable.appendChild(row);
+        const openTradesMap = new Map(); // Store trades by ticket ID
+        
+        // Handle open trades updates in the main account_info handler
+        function updateOpenTrades(trades) {
+            if (!trades) return;
+            
+            requestAnimationFrame(() => {
+                const currentTickets = new Set();
+                trades.forEach((trade) => {
+                    currentTickets.add(trade.ticket);
+                    const rowId = `trade-${trade.ticket}`;
+                    
+                    if (openTradesMap.has(trade.ticket)) {
+                        const existingRow = openTradesMap.get(trade.ticket);
+                        const newContent = generateOpenTradeHTML(trade);
+                        if (existingRow.innerHTML !== newContent) {
+                            existingRow.innerHTML = newContent;
+                        }
+                    } else {
+                        const row = document.createElement('tr');
+                        row.id = rowId;
+                        row.innerHTML = generateOpenTradeHTML(trade);
+                        openTradesTable.appendChild(row);
+                        openTradesMap.set(trade.ticket, row);
+                    }
+                });
+                
+                // Remove rows for trades that no longer exist
+                openTradesMap.forEach((row, ticket) => {
+                    if (!currentTickets.has(ticket)) {
+                        row.remove();
+                        openTradesMap.delete(ticket);
+                    }
+                });
             });
-        });
+        }
+        
+        function generateOpenTradeHTML(trade) {
+            return `
+                <td>${trade.symbol}</td>
+                <td>${trade.order_type || ''}</td>
+                <td>${trade.volume}</td>
+                <td class="${profitClass(trade.profit)}">${trade.profit}</td>
+                <td>${trade.current_price}</td>
+                <td>${trade.stop_loss}</td>
+                <td>${trade.take_profit}</td>
+                <td>
+                    <form method="POST" action="/close_trade">
+                        <input type="hidden" name="ticket_id" value="${trade.ticket}">
+                        <button type="submit">Close</button>
+                    </form>
+                </td>
+                <td>
+                    <a href="/manage_trade/${trade.ticket}" class="button">Manage</a>
+                </td>
+            `;
+        }
 
         const tradeHistoryTable = document.getElementById('trade-history');
-        socket.on('account_info', (data) => {
-            tradeHistoryTable.innerHTML = '';
-            // Show last n trades (e.g., 10)
-            const history = data.trade_history ? data.trade_history.slice(-10).reverse() : [];
-            history.forEach((trade) => {
-                const row = document.createElement('tr');
-                row.innerHTML = `
-                    <td>${trade.symbol}</td>
-                    <td>${trade.order_type || ''}</td>
-                    <td>${trade.volume}</td>
-                    <td class="${profitClass(trade.profit)}">${trade.profit}</td>
-                    <td>${trade.price}</td>
-                    <td>${trade.closed_at}</td>
-                `;
-                tradeHistoryTable.appendChild(row);
+        let lastHistoryData = null;
+
+        function updateTradeHistory(data) {
+            if (!data.trade_history) return;
+            
+            // Check if history data changed
+            const newHistoryData = JSON.stringify(data.trade_history);
+            if (newHistoryData === lastHistoryData) return;
+            lastHistoryData = newHistoryData;
+            
+            requestAnimationFrame(() => {
+                const fragment = document.createDocumentFragment();
+                const history = data.trade_history.slice(-10).reverse();
+                
+                history.forEach((trade) => {
+                    const row = document.createElement('tr');
+                    row.innerHTML = `
+                        <td>${trade.symbol}</td>
+                        <td>${trade.order_type || ''}</td>
+                        <td>${trade.volume}</td>
+                        <td class="${profitClass(trade.profit)}">${trade.profit}</td>
+                        <td>${trade.price}</td>
+                        <td>${trade.closed_at}</td>
+                    `;
+                    fragment.appendChild(row);
+                });
+                
+                tradeHistoryTable.innerHTML = '';
+                tradeHistoryTable.appendChild(fragment);
             });
+        }
+        
+        // Update all data in a single account_info handler
+        socket.on('account_info', (data) => {
+            if (data.open_trades) updateOpenTrades(data.open_trades);
+            if (data.trade_history) updateTradeHistory(data);
         });
 
     // Helper: Conditional class for profit
