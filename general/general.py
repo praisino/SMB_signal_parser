@@ -190,7 +190,7 @@ def account_info(app):
             except Exception as e:
                 logging.error(f"Error in account_info thread: {e}")
                 
-            time.sleep(1)  # Check every second but only emit on changes
+            time.sleep(3)  # Check every second but only emit on changes
 
 @socketio.on('connect', namespace='/account_info')
 def on_connect():
