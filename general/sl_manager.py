@@ -38,26 +38,32 @@ def check_and_update_group_sl(open_trades):
 
         # 2. Active group logic
         if status == "active":
-            # 3. If no active trades, close group
+            # 3. If no active trades, attempt retries before closing to
+            # account for transient/network glitches.
             if active_trade_count == 0:
-                # Retry to get active trades thrice
-                retries = 3
-                while retries > 0 and active_trade_count == 0:
-                    logging.info(f"Retrying to get active trades for group {group_id}. Attempts left: {retries}")
-                    time.sleep(1)
-                    open_trades = mt5.positions_get(group=group_id)
-                    active_trade_count = len([trade for trade in open_trades if trade["ticket"] in active_ticket_ids])
-                    if active_trade_count > 0:
-                        retries = retries - 1
-                        logging.info(f"Active trades found for group {group_id} after retry.")
-                        break
-                    
-                    print(f"Active trades after retry: {active_trade_count}, Retrys left: {retries}")
-                group_data["status"] = "closed"
+                attempts = int(group_data.get("close_attempts", 0)) + 1
+                group_data["close_attempts"] = attempts
+                # Persist the attempt count so future checks see it
                 GroupOrder.query.filter_by(group_id=group_id).update({"order_data": json.dumps(group_data)})
                 db.session.commit()
-                logging.info(f"Group {group_id} status updated to CLOSED.")
+                logging.info(f"Group {group_id} has no active trades (attempt {attempts}/3).")
+                # Only close after 3 consecutive empty checks
+                if attempts >= 3:
+                    group_data["status"] = "closed"
+                    # remove the attempts counter when closing
+                    group_data.pop("close_attempts", None)
+                    GroupOrder.query.filter_by(group_id=group_id).update({"order_data": json.dumps(group_data)})
+                    db.session.commit()
+                    logging.info(f"Group {group_id} status updated to CLOSED after {attempts} attempts.")
+                else:
+                    logging.info(f"Will re-check group {group_id} later before closing.")
                 continue
+            else:
+                # Reset close attempts when trades are present again
+                if "close_attempts" in group_data:
+                    group_data.pop("close_attempts", None)
+                    GroupOrder.query.filter_by(group_id=group_id).update({"order_data": json.dumps(group_data)})
+                    db.session.commit()
 
             if active_trade_count < no_of_trades:
                 # Update no_of_trades and store active_ticket_ids
