@@ -32,66 +32,93 @@ def fetch_open_trades():
     """
     Fetch open trades for the currently logged-in account.
     """
-    initialize_mt5()
-    trades = mt5.positions_get()
-    if trades is None:
-        raise Exception("Failed to fetch open trades.")
-    
-    open_trades = []
-    for trade in trades:
-        open_trades.append({
-            "ticket": trade.ticket,
-            "symbol": trade.symbol,
-            "volume": trade.volume,
-            "profit": round(trade.profit, 2),
-            "current_price": trade.price_current,
-            "stop_loss": trade.sl,
-            "take_profit": trade.tp,
-            "order_type": mt5_order_types.get(str(trade.type), "UNKNOWN"),  # convert to string and map mt5 order types to string
-        })
-    return open_trades
+    try:
+        initialize_mt5()
+        trades = mt5.positions_get()
+        if trades is None:
+            logging.debug("mt5.positions_get() returned None")
+            raise Exception("Failed to fetch open trades.")
+
+        open_trades = []
+        for trade in trades:
+            open_trades.append({
+                "ticket": trade.ticket,
+                "symbol": trade.symbol,
+                "volume": trade.volume,
+                "profit": round(trade.profit, 2),
+                "current_price": trade.price_current,
+                "stop_loss": trade.sl,
+                "take_profit": trade.tp,
+                "order_type": mt5_order_types.get(str(trade.type), "UNKNOWN"),  # convert to string and map mt5 order types to string
+            })
+        return open_trades
+    finally:
+        try:
+            mt5.shutdown()
+        except Exception:
+            pass
 
 def fetch_pending_orders():
     """
     Fetch pending orders for the currently logged-in account.
     """
-    initialize_mt5()
-    orders = mt5.orders_get()
-    if orders is None:
-        raise Exception("Failed to fetch pending orders.")
-    
-    pending_orders = []
-    for order in orders:
-        # Get fresh market price
-        tick = mt5.symbol_info_tick(order.symbol)
-        if tick is None:
-            logging.warning(f"Could not get current price for {order.symbol}")
-            continue
-            
-        # Calculate correct market price based on order type
-        is_buy = order.type in [mt5.ORDER_TYPE_BUY_LIMIT, mt5.ORDER_TYPE_BUY_STOP]
-        market_price = tick.ask if is_buy else tick.bid
-            
+    try:
+        initialize_mt5()
+        orders = mt5.orders_get()
+        if orders is None:
+            logging.debug("mt5.orders_get() returned None")
+            raise Exception("Failed to fetch pending orders.")
+
+        pending_orders = []
+        for order in orders:
+            # Get fresh market price
+            tick = mt5.symbol_info_tick(order.symbol)
+            if tick is None:
+                logging.warning(f"Could not get current price for {order.symbol}")
+                continue
+
+            # Calculate correct market price based on order type
+            is_buy = order.type in [mt5.ORDER_TYPE_BUY_LIMIT, mt5.ORDER_TYPE_BUY_STOP]
+            market_price = tick.ask if is_buy else tick.bid
+            # Determine symbol precision (digits). The TradeOrder object may not
+            # include `digits`, so fetch it from symbol_info instead. Fall back to
+            # 5 decimals if unavailable.
+            symbol_info = mt5.symbol_info(order.symbol)
+            digits = getattr(symbol_info, 'digits', None) if symbol_info else None
+            if digits is None:
+                try:
+                    # some MT5 wrappers expose `digits` on the tick
+                    digits = getattr(tick, 'digits', None)
+                except Exception:
+                    digits = None
+            if digits is None:
+                digits = 5
+
+            try:
+                market_entry_diff = abs(round(market_price - order.price_open, digits))
+            except Exception as e:
+                logging.error(f"Error calculating price difference for order {order.ticket}: {e}")
+                market_entry_diff = 0
+
+            pending_orders.append({
+                "ticket": order.ticket,
+                "symbol": order.symbol,
+                "entry_price": round(order.price_open, digits),
+                "stop_loss": round(order.sl, digits) if order.sl else None,
+                "take_profit": round(order.tp, digits) if order.tp else None,
+                "market_entry_price": round(market_price, digits),
+                "market_entry_difference": market_entry_diff,
+                "volume": order.volume_current,  # Added volume
+                "close": "", # Placeholder for close column
+                "manage": "", # Placeholder for manage column
+                "order_type": mt5_order_types.get(str(order.type), "UNKNOWN"),
+            })
+        return pending_orders
+    finally:
         try:
-            market_entry_diff = abs(round(market_price - order.price_open, order.digits))
-        except Exception as e:
-            logging.error(f"Error calculating price difference for order {order.ticket}: {e}")
-            market_entry_diff = 0
-            
-        pending_orders.append({
-            "ticket": order.ticket,
-            "symbol": order.symbol,
-            "entry_price": round(order.price_open, order.digits),
-            "stop_loss": round(order.sl, order.digits) if order.sl else None,
-            "take_profit": round(order.tp, order.digits) if order.tp else None,
-            "market_entry_price": round(market_price, order.digits),
-            "market_entry_difference": market_entry_diff,
-            "volume": order.volume_current,  # Added volume
-            "close": "", # Placeholder for close column
-            "manage": "", # Placeholder for manage column
-            "order_type": mt5_order_types.get(str(order.type), "UNKNOWN"),
-        })
-    return pending_orders
+            mt5.shutdown()
+        except Exception:
+            pass
 
 def place_trade(symbol, order_type, lot_size, stop_loss, tp, entry_price=None):
     """

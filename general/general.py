@@ -19,6 +19,10 @@ import winreg
 from flask import current_app
 
 logging.basicConfig(level=logging.DEBUG)
+POLL_INTERVAL_SECONDS = 5
+
+# Ensure we only start one account_info thread per-app
+_account_info_thread_started_key = 'ACCOUNT_INFO_THREAD_STARTED'
 
 def get_mt5_install_path():
     # Try common install locations first (faster)
@@ -156,20 +160,22 @@ def account_info(app):
                 try:
                     new_data['open_trades'] = fetch_open_trades()
                 except Exception as e:
-                    logging.info(f"No open trades available: {e}")
-                    new_data['open_trades'] = []
+                    # Treat transient failures as None so we don't emit empty lists
+                    # which cause the UI to flicker between data and empty state.
+                    logging.debug(f"No open trades available (transient): {e}")
+                    new_data['open_trades'] = None
 
                 try:
                     new_data['pending_orders'] = fetch_pending_orders()
                 except Exception as e:
-                    logging.info(f"No pending orders available: {e}")
-                    new_data['pending_orders'] = []
+                    logging.debug(f"No pending orders available (transient): {e}")
+                    new_data['pending_orders'] = None
 
                 try:
                     new_data['trade_history'] = fetch_trade_history(5)
                 except Exception as e:
-                    logging.info(f"No trade history available: {e}")
-                    new_data['trade_history'] = []
+                    logging.debug(f"No trade history available (transient): {e}")
+                    new_data['trade_history'] = None
 
                 # Check if there are meaningful changes. Ignore keys where
                 # the freshly fetched value is None (transient failure)
@@ -198,14 +204,21 @@ def account_info(app):
             except Exception as e:
                 logging.error(f"Error in account_info thread: {e}")
                 
-            time.sleep(3)  # Check every second but only emit on changes
+            # Sleep between polls. Increase to reduce load and UI flicker when
+            # MT5 has intermittent connectivity issues.
+            time.sleep(POLL_INTERVAL_SECONDS)
 
 @socketio.on('connect', namespace='/account_info')
 def on_connect():
     from flask import current_app
     logging.info("Client connected to account_info namespace")
     app = current_app._get_current_object()
-    Thread(target=account_info, args=(app,), daemon=True).start()
+    # Ensure we only start one background thread per app instance
+    if not app.config.get(_account_info_thread_started_key):
+        app.config[_account_info_thread_started_key] = True
+        Thread(target=account_info, args=(app,), daemon=True).start()
+    else:
+        logging.debug("account_info thread already running; not starting another.")
 
 
 def fetch_market_price(symbol):
