@@ -171,21 +171,29 @@ def account_info(app):
                     logging.info(f"No trade history available: {e}")
                     new_data['trade_history'] = []
 
-                # Check if there are meaningful changes
+                # Check if there are meaningful changes. Ignore keys where
+                # the freshly fetched value is None (transient failure)
                 has_changes = any(
-                    json.dumps(new_data.get(key)) != json.dumps(last_data.get(key))
+                    (new_data.get(key) is not None) and (
+                        json.dumps(new_data.get(key)) != json.dumps(last_data.get(key))
+                    )
                     for key in new_data
                 )
 
                 if has_changes:
                     try:
                         from .sl_manager import check_and_update_group_sl
+
                         check_and_update_group_sl(new_data['open_trades'])
                     except Exception as e:
                         logging.info(f"SL manager not applied: {e}")
 
                     socketio.emit('account_info', new_data, namespace='/account_info')
-                    last_data = new_data.copy()
+                    # Update last_data only for keys with non-None values so
+                    # we don't overwrite valid cached state with transient None
+                    for k, v in new_data.items():
+                        if v is not None:
+                            last_data[k] = v
                     
             except Exception as e:
                 logging.error(f"Error in account_info thread: {e}")
@@ -424,7 +432,7 @@ def confirm_signal():
         if sl_management == "break_even_advance":
             group_data["stop_losses"] = [group_data['entry_price']] + group_data['take_profits'][:-1]
         elif sl_management == "break_even_basic":
-            group_data["stop_losses"] = [group_data['entry_price']]*(group_data['no_of_trades']-1)
+            group_data["stop_losses"] = [group_data['entry_price']]*(group_data['no_of_trades'])
         else:
             group_data["stop_losses"] = [group_data['stop_loss']]*group_data['no_of_trades']
 
@@ -615,20 +623,22 @@ def fetch_trade_history(n=50):
         }
         if history:
             for deal in history[-n:]:
-                trades.append({
-                    "id": deal.ticket,
-                    "symbol": deal.symbol,
-                    "order_type": mt5_order_types.get(str(deal.type), "UNKNOWN"),
-                    "volume": deal.volume,
-                    "profit": round(deal.profit, 2),
-                    "price": deal.price,
-                    "current_price": None,  # Not applicable for historical deals
-                    "stop_loss": getattr(deal, "sl", None),
-                    "take_profit": getattr(deal, "tp", None),
-                    "time": datetime.fromtimestamp(deal.time).strftime('%Y-%m-%d %H:%M:%S'),
-                    "comment": deal.comment,
-                })
-        return trades
+                if deal.type != 0:
+                    trades.append({
+                        "id": deal.ticket,
+                        "symbol": deal.symbol,
+                        "order_type": mt5_order_types.get(str(deal.type), "UNKNOWN"),
+                        "volume": deal.volume,
+                        "profit": round(deal.profit, 2),
+                        "price": deal.price,
+                        "current_price": None,  # Not applicable for historical deals
+                        "stop_loss": getattr(deal, "sl", None),
+                        "take_profit": getattr(deal, "tp", None),
+                        "time": datetime.fromtimestamp(deal.time).strftime('%Y-%m-%d %H:%M:%S'),
+                        "comment": deal.comment,
+                    })
+        return trades[::-1]
+
     except Exception as e:
         logging.error(f"Error fetching trade history: {e}")
         raise

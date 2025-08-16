@@ -121,6 +121,8 @@ def clean_signals(signal):
     signal = signal.replace('\n', ' ')
     # Remove emojis
     signal = emoji_pattern.sub(r'', signal)
+    # convert all "|" to "L":
+    signal = signal.replace("|", "L")
     # Remove all symbols except alphanumeric characters, spaces, and '.'
     signal = re.sub(r"[^a-zA-Z0-9\s.]", "", signal)
     # Capitalize signal
@@ -139,8 +141,12 @@ def clean_signals(signal):
     signal = signal.replace("TP ", "TP").replace("SL ", "SL")
     # Convert all text with "stop loss" regardless of capitalization to "SL"
     signal = signal.lower().replace("stop loss", "SL")
+    # convert all text with "si" to "SL"
+    signal = signal.lower().replace("si", "SL")
     # Convert all text with "take profit" regardless of capitalization to "TP"
     signal = signal.lower().replace("take profit", "TP")
+
+    print(f"Cleaned Signal: {signal}")
 
     return signal
 
@@ -154,9 +160,9 @@ def get_broker_symbol_map():
         raise RuntimeError("Failed to get symbols from MT5")
         
     # Debug: Print available symbols
-    print("Available symbols:")
-    for s in symbols:
-        print(f"Symbol: {s.name}")
+    # print("Available symbols:")
+    # for s in symbols:
+    #     print(f"Symbol: {s.name}")
     
     broker_map = {}
     for s in symbols:
@@ -172,16 +178,19 @@ def get_broker_symbol_map():
 
 def find_best_symbol(user_input, broker_map):
     """Find the best broker symbol for a user input."""
+    if not user_input:
+        return None
     user_input = user_input.upper().replace(" ", "")
-    # Try direct match
+    # Try direct match to canonical aliases
     for canonical, aliases in CANONICAL_ALIASES.items():
-        if user_input in aliases:
+        if user_input in [a.upper().replace(" ", "") for a in aliases]:
             if canonical in broker_map:
                 return broker_map[canonical][0]
     # Try base match
-    base = re.sub(r'(m|pro|micro|std|cent|_.*)$', '', user_input, flags=re.IGNORECASE)
-    if base in broker_map:
-        return broker_map[base][0]
+    base = re.sub(r'(m|pro|micro|std|cent|_.*)$', '', user_input, flags=re.IGNORECASE).upper()
+    for key in broker_map:
+        if base == key.upper():
+            return broker_map[key][0]
     # Fuzzy match
     all_symbols = [s for v in broker_map.values() for s in v]
     matches = difflib.get_close_matches(user_input, all_symbols, n=1, cutoff=0.7)
@@ -190,11 +199,20 @@ def find_best_symbol(user_input, broker_map):
     return None
 
 # Usage in your signal parser:
-def parse_signal_with_llm(cleaned_signal):
-    # Initialize MT5 if needed
-    mt5.shutdown()  # Ensure clean state
-    if not mt5.initialize():
-        raise RuntimeError("MT5 initialization failed")
+def parse_signal_with_llm(cleaned_signal, broker_map=None, test_mode=False, test_prices=None):
+    """Parse a cleaned signal and return structured trade data.
+
+    Arguments:
+    - cleaned_signal: preprocessed signal text (string)
+    - broker_map: optional dict mapping canonical names to broker symbols (for tests)
+    - test_mode: if True, avoid calling MT5 and use test_prices for market data
+    - test_prices: optional dict of market prices keyed by broker symbol when test_mode=True
+    """
+    # Initialize/cleanup MT5 only when not in test mode
+    if not test_mode:
+        mt5.shutdown()  # Ensure clean state
+        if not mt5.initialize():
+            raise RuntimeError("MT5 initialization failed")
 
     data = {
         "instrument": None,
@@ -212,14 +230,33 @@ def parse_signal_with_llm(cleaned_signal):
         cleaned_signal = re.sub(r'\b(BUY|SELL)\b', '', cleaned_signal, flags=re.IGNORECASE)
 
     # Identify instrument
-    broker_map = get_broker_symbol_map()
-    
-    # extract user symbol from cleaned_signal using canonical aliases
-    user_symbol = None
+    if broker_map is None:
+        broker_map = get_broker_symbol_map()
+
+    # Find all alias occurrences with positions so we can pick the alias
+    # closest to the order word (BUY/SELL). This avoids matching provider
+    # names like "James Gold Master" when the real symbol appears later.
+    signal_upper = cleaned_signal.upper()
+    alias_matches = []  # list of (index, canonical, alias)
     for canonical, aliases in CANONICAL_ALIASES.items():
-        if any(alias in cleaned_signal.upper() for alias in aliases):
-            user_symbol = canonical
-            break
+        for alias in aliases:
+            idx = signal_upper.find(alias.upper())
+            if idx != -1:
+                alias_matches.append((idx, canonical, alias))
+
+    user_symbol = None
+    if alias_matches:
+        # find order word position
+        order_m = re.search(r"\b(BUY|SELL)\b", cleaned_signal, re.IGNORECASE)
+        order_pos = order_m.start() if order_m else None
+        if order_pos is not None:
+            # choose the alias whose position is nearest to order_pos
+            best = min(alias_matches, key=lambda x: abs(x[0] - order_pos))
+        else:
+            # no explicit order word: prefer the later-occurring alias (often correct)
+            alias_matches.sort(key=lambda x: x[0])
+            best = alias_matches[1] if len(alias_matches) > 1 else alias_matches[0]
+        user_symbol = best[1]
 
     actual_symbol = find_best_symbol(user_symbol, broker_map)
     if not actual_symbol:
@@ -241,23 +278,29 @@ def parse_signal_with_llm(cleaned_signal):
             remaining_text = ' '.join(signal_parts[start_idx+1:])
             entry_prices = re.findall(r'\d+\.?\d*', remaining_text)
     
-    # Get current market price
-    tick = mt5.symbol_info_tick(data['instrument'])
-    if not tick:
-        # Check if symbol exists and is enabled
-        symbol_info = mt5.symbol_info(data['instrument'])
-        if not symbol_info:
-            raise ValueError(f"Symbol {data['instrument']} not found in broker")
-        if not symbol_info.visible:
-            # Try to enable symbol for quotes
-            if not mt5.symbol_select(data['instrument'], True):
-                raise ValueError(f"Symbol {data['instrument']} exists but cannot be enabled for trading")
-            tick = mt5.symbol_info_tick(data['instrument'])
-            if not tick:
-                raise ValueError(f"Unable to get market price for {data['instrument']} even after enabling")
-    
-    # Store market price based on order type
-    data['market_price'] = tick.ask if data["order_type"] == "BUY" else tick.bid
+    # Get current market price (use test_prices when in test_mode)
+    if test_mode:
+        if test_prices and data['instrument'] in test_prices:
+            tp = test_prices[data['instrument']]
+            data['market_price'] = tp['ask'] if data['order_type'] == 'BUY' else tp['bid']
+        else:
+            raise ValueError(f"Test price not provided for {data['instrument']}")
+    else:
+        tick = mt5.symbol_info_tick(data['instrument'])
+        if not tick:
+            # Check if symbol exists and is enabled
+            symbol_info = mt5.symbol_info(data['instrument'])
+            if not symbol_info:
+                raise ValueError(f"Symbol {data['instrument']} not found in broker")
+            if not symbol_info.visible:
+                # Try to enable symbol for quotes
+                if not mt5.symbol_select(data['instrument'], True):
+                    raise ValueError(f"Symbol {data['instrument']} exists but cannot be enabled for trading")
+                tick = mt5.symbol_info_tick(data['instrument'])
+                if not tick:
+                    raise ValueError(f"Unable to get market price for {data['instrument']} even after enabling")
+        # Store market price based on order type
+        data['market_price'] = tick.ask if data["order_type"] == "BUY" else tick.bid
     
     # Set entry price - either from signal or current market price
     if entry_prices:
@@ -277,12 +320,15 @@ def parse_signal_with_llm(cleaned_signal):
     elif data["entry_price"] < data['market_price'] - price_diff:
         data['order_type'] = "BUY_LIMIT" if data['order_type'] == "BUY" else "SELL_STOP"
 
-    # Extract stop loss (SL)
-    sl_match = re.search(r'SL\d+\.?\d*', cleaned_signal, re.IGNORECASE)
+    # Extract stop loss (SL).
+    # Accept common OCR variants such as 'SI' and allow optional ':' or spaces.
+    # Examples matched: 'SL1200', 'SL 1200', 'SL:1200', 'SI 120600'
+    sl_match = re.search(r"\b(?:SL|SI)[:\s]*?(\d+\.?\d*)", cleaned_signal, re.IGNORECASE)
     if sl_match:
-        sl_price = re.search(r'\d+\.?\d*', sl_match.group(0))
-        if sl_price:
-            data["stop_loss"] = float(sl_price.group(0))
+        try:
+            data["stop_loss"] = float(sl_match.group(1))
+        except Exception:
+            data["stop_loss"] = None
 
     # Extract take profits (TP)
     tp_matches = re.findall(r'TP\d+\.?\d*', cleaned_signal, re.IGNORECASE)

@@ -1,6 +1,19 @@
-from flask import Flask 
+import sys
+
+# Guard: SQLAlchemy currently is incompatible with Python 3.13 in this project.
+# Check Python version early and show a clear message instead of the long
+# SQLAlchemy traceback seen when running under Python 3.13.
+if sys.version_info >= (3, 13):
+    sys.stderr.write(
+        "ERROR: This project is not compatible with Python 3.13 due to SQLAlchemy/typing issues.\n"
+    )
+    sys.stderr.write(
+        "Please run this project with Python 3.12 or 3.11. See README_PYTHON.md for quick setup instructions.\n"
+    )
+    sys.exit(1)
+
+from flask import Flask
 from flask_cors import CORS
-from flask_sqlalchemy import SQLAlchemy
 from config import Config
 from auth import auth_bp
 from general import general_bp

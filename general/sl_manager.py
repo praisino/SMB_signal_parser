@@ -40,6 +40,19 @@ def check_and_update_group_sl(open_trades):
         if status == "active":
             # 3. If no active trades, close group
             if active_trade_count == 0:
+                # Retry to get active trades thrice
+                retries = 3
+                while retries > 0 and active_trade_count == 0:
+                    logging.info(f"Retrying to get active trades for group {group_id}. Attempts left: {retries}")
+                    time.sleep(1)
+                    open_trades = mt5.positions_get(group=group_id)
+                    active_trade_count = len([trade for trade in open_trades if trade["ticket"] in active_ticket_ids])
+                    if active_trade_count > 0:
+                        retries = retries - 1
+                        logging.info(f"Active trades found for group {group_id} after retry.")
+                        break
+                    
+                    print(f"Active trades after retry: {active_trade_count}, Retrys left: {retries}")
                 group_data["status"] = "closed"
                 GroupOrder.query.filter_by(group_id=group_id).update({"order_data": json.dumps(group_data)})
                 db.session.commit()
