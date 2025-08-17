@@ -223,11 +223,31 @@ def parse_signal_with_llm(cleaned_signal, broker_map=None, test_mode=False, test
         "market_price": None
     }
 
-    # Extract order type (BUY/SELL)
-    order_match = re.search(r'\b(BUY|SELL)\b', cleaned_signal, re.IGNORECASE)
-    if order_match:
-        data["order_type"] = order_match.group(1).upper()
-        cleaned_signal = re.sub(r'\b(BUY|SELL)\b', '', cleaned_signal, flags=re.IGNORECASE)
+    # Extract order type (BUY, SELL, BUY_LIMIT, SELL_LIMIT, BUY_STOP, SELL_STOP)
+    order_type_patterns = [
+        r'\bBUY\s*LIMIT\b', r'\bSELL\s*LIMIT\b',
+        r'\bBUY\s*STOP\b', r'\bSELL\s*STOP\b',
+        r'\bBUY[_-]LIMIT\b', r'\bSELL[_-]LIMIT\b',
+        r'\bBUY[_-]STOP\b', r'\bSELL[_-]STOP\b',
+        r'\bBUY[_-]STOP[_-]LIMIT\b', r'\bSELL[_-]STOP[_-]LIMIT\b',
+        r'\bBUY\s*STOP\s*LIMIT\b', r'\bSELL\s*STOP\s*LIMIT\b',
+        r'\bBUY\b', r'\bSELL\b'
+    ]
+    order_type = None
+    for pat in order_type_patterns:
+        m = re.search(pat, cleaned_signal, re.IGNORECASE)
+        if m:
+            order_type = m.group(0).replace(' ', '_').replace('-', '_').upper()
+            cleaned_signal = cleaned_signal.replace(m.group(0), '')
+            break
+    if order_type:
+        data["order_type"] = order_type
+    else:
+        # fallback: try to find BUY or SELL
+        order_match = re.search(r'\b(BUY|SELL)\b', cleaned_signal, re.IGNORECASE)
+        if order_match:
+            data["order_type"] = order_match.group(1).upper()
+            cleaned_signal = re.sub(r'\b(BUY|SELL)\b', '', cleaned_signal, flags=re.IGNORECASE)
 
     # Identify instrument
     if broker_map is None:
