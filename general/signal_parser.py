@@ -220,7 +220,9 @@ def parse_signal_with_llm(cleaned_signal, broker_map=None, test_mode=False, test
         "entry_price": None,
         "stop_loss": None,
         "take_profits": [],
-        "market_price": None
+        "market_price": None,
+        "order_type_suggestion": None,
+        "warning": None
     }
 
     # Extract order type (BUY, SELL, BUY_LIMIT, SELL_LIMIT, BUY_STOP, SELL_STOP)
@@ -284,19 +286,22 @@ def parse_signal_with_llm(cleaned_signal, broker_map=None, test_mode=False, test
     data['instrument'] = actual_symbol
 
     # Extract entry prices (before SL or TP), excluding TP and SL values
-    # First remove all TP and SL patterns from the signal for entry price extraction
-    entry_signal = re.sub(r'(?:TP|SL)\s*\d+\.?\d*', '', cleaned_signal, flags=re.IGNORECASE)
-    # Find numbers after the instrument and order type
+    # Remove TP/SL patterns and split at SL/TP keywords
+    entry_signal = re.split(r'(?:SL|TP)[^\d]*\d+\.?\d*', cleaned_signal, flags=re.IGNORECASE)[0]
     entry_prices = []
     if data['instrument'] and data['order_type']:
-        signal_parts = entry_signal.split()
-        start_idx = -1
-        for i, part in enumerate(signal_parts):
-            if data['instrument'].lower() in part.lower() or data['order_type'].lower() in part.lower():
-                start_idx = i
-        if start_idx >= 0:
-            remaining_text = ' '.join(signal_parts[start_idx+1:])
-            entry_prices = re.findall(r'\d+\.?\d*', remaining_text)
+        # Find the order type in the signal, then extract all numbers after it up to the next keyword
+        order_type_pattern = re.compile(rf'{data["order_type"]}', re.IGNORECASE)
+        match = order_type_pattern.search(entry_signal)
+        if match:
+            after_order_type = entry_signal[match.end():]
+            # Remove any non-numeric, non-space, non-dash characters
+            after_order_type = re.sub(r'[^\d\.\-\s]', ' ', after_order_type)
+            # Extract all numbers (including ranges)
+            entry_prices = re.findall(r'\d+\.?\d*', after_order_type)
+        # fallback: get all numbers in entry_signal if above fails
+        if not entry_prices:
+            entry_prices = re.findall(r'\d+\.?\d*', entry_signal)
     
     # Get current market price (use test_prices when in test_mode)
     if test_mode:
@@ -323,22 +328,39 @@ def parse_signal_with_llm(cleaned_signal, broker_map=None, test_mode=False, test
         data['market_price'] = tick.ask if data["order_type"] == "BUY" else tick.bid
     
     # Set entry price - either from signal or current market price
+    print(f"Entry prices found: {entry_prices}")
     if entry_prices:
         data["entry_price"] = float(entry_prices[0])
     else:
         # If no entry price found, use current market price (market order)
         data["entry_price"] = data['market_price']
         
-    # Adjust order type based on entry price vs market price
+    # Suggest order type and flash warning, do not change order_type
     price_diff = data['market_price'] * 0.00001  # Small buffer for comparison
-    
+    suggestions = []
+    warning = None
     if abs(data["entry_price"] - data['market_price']) <= price_diff:
-        # Price is very close to market price - treat as market order
-        data['order_type'] = data['order_type']  # Keep as BUY or SELL
-    elif data["entry_price"] > data['market_price'] + price_diff:
-        data['order_type'] = "BUY_STOP" if data['order_type'] == "BUY" else "SELL_LIMIT"
-    elif data["entry_price"] < data['market_price'] - price_diff:
-        data['order_type'] = "BUY_LIMIT" if data['order_type'] == "BUY" else "SELL_STOP"
+        warning = f"Entry price ({data['entry_price']}) is very close to market price ({data['market_price']}). This will likely be executed as a market order."
+        suggestions.append(data['order_type'])
+    else:
+        if data["order_type"] == "BUY":
+            if data["entry_price"] < data['market_price'] - price_diff:
+                warning = f"Entry price ({data['entry_price']}) is below market price ({data['market_price']}). Suggested order type: BUY_LIMIT."
+                suggestions.append("BUY_LIMIT")
+            elif data["entry_price"] > data['market_price'] + price_diff:
+                warning = f"Entry price ({data['entry_price']}) is above market price ({data['market_price']}). Suggested order type: BUY_STOP."
+                suggestions.append("BUY_STOP")
+        elif data["order_type"] == "SELL":
+            if data["entry_price"] > data['market_price'] + price_diff:
+                warning = f"Entry price ({data['entry_price']}) is above market price ({data['market_price']}). Suggested order type: SELL_LIMIT."
+                suggestions.append("SELL_LIMIT")
+            elif data["entry_price"] < data['market_price'] - price_diff:
+                warning = f"Entry price ({data['entry_price']}) is below market price ({data['market_price']}). Suggested order type: SELL_STOP."
+                suggestions.append("SELL_STOP")
+    if suggestions:
+        data["order_type_suggestion"] = suggestions
+    if warning:
+        data["warning"] = warning
 
     # Extract stop loss (SL).
     # Accept common OCR variants such as 'SI' and allow optional ':' or spaces.

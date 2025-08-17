@@ -194,7 +194,7 @@ def account_info(app):
                     mp_count = len(new_data.get('market_prices', {}) or {})
                 except Exception:
                     mp_count = 0
-                logging.debug(f"Emitting account_info; keys={list(new_data.keys())}; market_prices_count={mp_count}")
+                # logging.debug(f"Emitting account_info; keys={list(new_data.keys())}; market_prices_count={mp_count}")
                 socketio.emit('account_info', new_data, namespace='/account_info')
                 for k, v in new_data.items():
                     if v is not None:
@@ -244,7 +244,7 @@ def fetch_market_price(symbol):
                         'spread': spread,
                         'ts': time.time()
                     }
-                logging.debug(f"MARKET_PRICE_CACHE updated for {symbol}")
+                # logging.debug(f"MARKET_PRICE_CACHE updated for {symbol}")
         except Exception as e:
             logging.error(f"Error fetching price: {e}")
             if not mt5.initialize():
@@ -304,6 +304,10 @@ def account_trade(account_id):
 
                 # Log the parsed data
                 logging.info(f"Parsed data: {parsed_data}") 
+
+                # If there's a warning, flash it
+                if parsed_data.get("warning"):
+                    flash(parsed_data["warning"], "warning")
 
                 # Render the confirmation page with parsed data
                 return render_template(
