@@ -73,7 +73,10 @@
                     <label for="take_profits">Take Profits:</label>
                     <span id="tp-container">
                         {% for tp in parsed_data.take_profits %}
-                            <input type="number" name="take_profits[]" step="0.0001" value="{{ tp }}" required>
+                            <span class="tp-cell">
+                                <input type="number" name="take_profits[]" step="0.0001" value="{{ tp }}" required>
+                                <button type="button" class="tp-close" onclick="removeTpCell(this)">&times;</button>
+                            </span>
                         {% endfor %}
                     </span>
                     <button type="button" id="add-tp">Add Take Profit</button>
@@ -101,14 +104,27 @@
         // Add dynamic TP inputs
         document.getElementById('add-tp').addEventListener('click', () => {
             const container = document.getElementById('tp-container');
+            const tpCell = document.createElement('span');
+            tpCell.className = 'tp-cell';
             const newInput = document.createElement('input');
             newInput.type = 'number';
             newInput.name = 'take_profits[]';
             newInput.step = '0.0001';
             newInput.required = true;
-            container.appendChild(newInput);
-            container.appendChild(document.createElement('br'));
+            const closeBtn = document.createElement('button');
+            closeBtn.type = 'button';
+            closeBtn.className = 'tp-close';
+            closeBtn.innerHTML = '&times;';
+            closeBtn.onclick = function() { removeTpCell(closeBtn); };
+            tpCell.appendChild(newInput);
+            tpCell.appendChild(closeBtn);
+            container.appendChild(tpCell);
         });
+
+        function removeTpCell(btn) {
+            const tpCell = btn.parentElement;
+            tpCell.parentElement.removeChild(tpCell);
+        }
 
         // Configure Socket.IO connection with debug options
         const socket = io(window.location.origin + '/account_info', {

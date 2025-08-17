@@ -1,3 +1,30 @@
+/* Take profit cell and close button styling */
+.tp-cell {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 6px;
+}
+.tp-close {
+    background: #e53935;
+    color: #fff;
+    border: none;
+    border-radius: 50%;
+    width: 22px;
+    height: 22px;
+    font-size: 1.1em;
+    font-weight: bold;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin-left: 4px;
+    transition: background 0.2s;
+    box-shadow: 0 1px 4px rgba(229,57,53,0.08);
+}
+.tp-close:hover {
+    background: #b71c1c;
+}
 body {
     font-family: 'Segoe UI', Arial, sans-serif;
     background: linear-gradient(120deg, #e0e7ef 0%, #f8fafc 100%);
@@ -46,6 +73,49 @@ h2, h3 {
     color: #1a237e;
     font-weight: 600;
     letter-spacing: 0.5px;
+}
+
+/* Take profit container and inputs */
+#tp-container {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 12px;
+}
+
+.tp-cell {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+}
+
+.tp-cell input[type="number"] {
+    flex: 1;
+    margin-bottom: 0;
+}
+
+.tp-close {
+    min-width: 24px;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    margin: 0;
+    background: #ffc1c7;
+    color: white;
+    border: none;
+    border-radius: 50%;
+    font-size: 16px;
+    line-height: 1;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background-color 0.2s;
+}
+
+.tp-close:hover {
+    background: #c82333;
 }
 
 /* Price information box styling */
