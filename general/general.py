@@ -217,20 +217,16 @@ def on_connect():
 
 
 def fetch_market_price(symbol):
-    """Fetch market price and update shared cache, signal event."""
+    """Fetch market price and update shared cache for the given symbol only."""
     from . import utils
     import time
 
-    # Initialize MT5 once at the start
     if not mt5.initialize():
         utils.initialize_mt5()
-
-    # Enable symbol for market data
     if not mt5.symbol_select(symbol, True):
         logging.error(f"Failed to enable symbol {symbol}")
         return
 
-    last_data = {'bid': None, 'ask': None}
     while True:
         try:
             tick = mt5.symbol_info_tick(symbol)
@@ -240,29 +236,19 @@ def fetch_market_price(symbol):
                     spread = getattr(symbol_info, 'spread', None)
                 except Exception:
                     spread = None
-                if tick.bid != last_data['bid'] or tick.ask != last_data['ask']:
-                    logging.debug(f"fetch_market_price[{symbol}] tick bid={tick.bid} ask={tick.ask} spread={spread}")
-                    try:
-                        with MARKET_PRICE_LOCK:
-                            MARKET_PRICE_CACHE[symbol] = {
-                                'symbol': symbol,
-                                'bid': float(tick.bid),
-                                'ask': float(tick.ask),
-                                'spread': spread,
-                                'ts': time.time()
-                            }
-                        logging.debug(f"MARKET_PRICE_CACHE updated for {symbol}")
-                        # Signal event for account_info to emit
-                        MARKET_PRICE_UPDATE_EVENT.set()
-                    except Exception as e:
-                        logging.debug(f"Failed to update MARKET_PRICE_CACHE for {symbol}: {e}")
-                    last_data['bid'] = tick.bid
-                    last_data['ask'] = tick.ask
+                with MARKET_PRICE_LOCK:
+                    MARKET_PRICE_CACHE[symbol] = {
+                        'symbol': symbol,
+                        'bid': float(tick.bid),
+                        'ask': float(tick.ask),
+                        'spread': spread,
+                        'ts': time.time()
+                    }
+                logging.debug(f"MARKET_PRICE_CACHE updated for {symbol}")
         except Exception as e:
             logging.error(f"Error fetching price: {e}")
             if not mt5.initialize():
                 utils.initialize_mt5()
-        time.sleep(2)
 
 
 
