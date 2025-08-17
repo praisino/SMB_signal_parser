@@ -10,7 +10,7 @@ import logging
 import MetaTrader5 as mt5
 import traceback
 
-from threading import Thread
+from threading import Thread, Lock, Event
 import time
 from socketio_utils import socketio
 import os
@@ -23,6 +23,15 @@ POLL_INTERVAL_SECONDS = 5
 
 # Ensure we only start one account_info thread per-app
 _account_info_thread_started_key = 'ACCOUNT_INFO_THREAD_STARTED'
+
+# Shared cache for market prices (updated by fetch_market_price threads)
+MARKET_PRICE_CACHE = {}
+MARKET_PRICE_LOCK = Lock()
+# Event to signal market price update
+MARKET_PRICE_UPDATE_EVENT = Event()
+# Per-symbol subscriber count
+MARKET_PRICE_SUBSCRIBERS = {}
+MARKET_PRICE_SUBSCRIBERS_LOCK = Lock()
 
 def get_mt5_install_path():
     # Try common install locations first (faster)
@@ -143,70 +152,56 @@ def account_info(app):
             'account_details': None,
             'open_trades': None,
             'pending_orders': None,
-            'trade_history': None
+            'trade_history': None,
+            'market_prices': {}
         }
-        
+        import time
         while True:
             try:
-                # Collect new data
                 new_data = {}
-                
                 try:
                     new_data['account_details'] = get_account_details()
                 except Exception as e:
                     logging.info(f"Failed to get account details: {e}")
-                    new_data['account_details'] = last_data.get('account_details', {})
-
+                    new_data['account_details'] = None
                 try:
                     new_data['open_trades'] = fetch_open_trades()
                 except Exception as e:
-                    # Treat transient failures as None so we don't emit empty lists
-                    # which cause the UI to flicker between data and empty state.
                     logging.debug(f"No open trades available (transient): {e}")
                     new_data['open_trades'] = None
-
                 try:
                     new_data['pending_orders'] = fetch_pending_orders()
                 except Exception as e:
                     logging.debug(f"No pending orders available (transient): {e}")
                     new_data['pending_orders'] = None
-
                 try:
                     new_data['trade_history'] = fetch_trade_history(5)
                 except Exception as e:
                     logging.debug(f"No trade history available (transient): {e}")
                     new_data['trade_history'] = None
-
-                # Check if there are meaningful changes. Ignore keys where
-                # the freshly fetched value is None (transient failure)
-                has_changes = any(
-                    (new_data.get(key) is not None) and (
-                        json.dumps(new_data.get(key)) != json.dumps(last_data.get(key))
-                    )
-                    for key in new_data
-                )
-
-                if has_changes:
-                    try:
-                        from .sl_manager import check_and_update_group_sl
-
-                        check_and_update_group_sl(new_data['open_trades'])
-                    except Exception as e:
-                        logging.info(f"SL manager not applied: {e}")
-
-                    socketio.emit('account_info', new_data, namespace='/account_info')
-                    # Update last_data only for keys with non-None values so
-                    # we don't overwrite valid cached state with transient None
-                    for k, v in new_data.items():
-                        if v is not None:
-                            last_data[k] = v
-                    
+                try:
+                    with MARKET_PRICE_LOCK:
+                        new_data['market_prices'] = dict(MARKET_PRICE_CACHE)
+                except Exception as e:
+                    logging.debug(f"Failed to collect market prices: {e}")
+                    new_data['market_prices'] = None
+                try:
+                    from .sl_manager import check_and_update_group_sl
+                    check_and_update_group_sl(new_data['open_trades'])
+                except Exception as e:
+                    logging.info(f"SL manager not applied: {e}")
+                try:
+                    mp_count = len(new_data.get('market_prices', {}) or {})
+                except Exception:
+                    mp_count = 0
+                logging.debug(f"Emitting account_info; keys={list(new_data.keys())}; market_prices_count={mp_count}")
+                socketio.emit('account_info', new_data, namespace='/account_info')
+                for k, v in new_data.items():
+                    if v is not None:
+                        last_data[k] = v
+                time.sleep(1)  # Poll every second
             except Exception as e:
                 logging.error(f"Error in account_info thread: {e}")
-                
-            # Sleep between polls. Increase to reduce load and UI flicker when
-            # MT5 has intermittent connectivity issues.
-            time.sleep(POLL_INTERVAL_SECONDS)
 
 @socketio.on('connect', namespace='/account_info')
 def on_connect():
@@ -222,67 +217,54 @@ def on_connect():
 
 
 def fetch_market_price(symbol):
-    """Fetch and emit market price updates."""
+    """Fetch market price and update shared cache, signal event."""
     from . import utils
     import time
-    
+
     # Initialize MT5 once at the start
     if not mt5.initialize():
         utils.initialize_mt5()
-    
+
     # Enable symbol for market data
     if not mt5.symbol_select(symbol, True):
         logging.error(f"Failed to enable symbol {symbol}")
         return
-    
-    # Cache for last emitted price
+
     last_data = {'bid': None, 'ask': None}
-        
     while True:
         try:
             tick = mt5.symbol_info_tick(symbol)
             if tick:
-                # Check if price has changed
+                try:
+                    symbol_info = mt5.symbol_info(symbol)
+                    spread = getattr(symbol_info, 'spread', None)
+                except Exception:
+                    spread = None
                 if tick.bid != last_data['bid'] or tick.ask != last_data['ask']:
-                    data = {
-                        'symbol': symbol,
-                        'bid': tick.bid,
-                        'ask': tick.ask,
-                        'spread': mt5.symbol_info(symbol).spread
-                    }
-                    socketio.emit('market_price', data, namespace='/market_price')
-                    
-                    # Update last emitted price
+                    logging.debug(f"fetch_market_price[{symbol}] tick bid={tick.bid} ask={tick.ask} spread={spread}")
+                    try:
+                        with MARKET_PRICE_LOCK:
+                            MARKET_PRICE_CACHE[symbol] = {
+                                'symbol': symbol,
+                                'bid': float(tick.bid),
+                                'ask': float(tick.ask),
+                                'spread': spread,
+                                'ts': time.time()
+                            }
+                        logging.debug(f"MARKET_PRICE_CACHE updated for {symbol}")
+                        # Signal event for account_info to emit
+                        MARKET_PRICE_UPDATE_EVENT.set()
+                    except Exception as e:
+                        logging.debug(f"Failed to update MARKET_PRICE_CACHE for {symbol}: {e}")
                     last_data['bid'] = tick.bid
                     last_data['ask'] = tick.ask
-                
         except Exception as e:
             logging.error(f"Error fetching price: {e}")
             if not mt5.initialize():
                 utils.initialize_mt5()
-                
-        time.sleep(2)  # Update every 2 seconds
+        time.sleep(2)
 
-@socketio.on('subscribe_to_market_price', namespace='/market_price')
-def handle_market_price_subscription(data):
-    symbol = data.get('symbol')
-    if not symbol:
-        return
 
-    logging.info(f"Client subscribed to market price updates for symbol: {symbol}")
-
-    # Stop any existing thread for this symbol (if exists)
-    if hasattr(handle_market_price_subscription, 'threads'):
-        old_threads = handle_market_price_subscription.threads.get(symbol, [])
-        for thread in old_threads:
-            thread.join(timeout=1)
-    else:
-        handle_market_price_subscription.threads = {}
-        
-    # Start new thread
-    thread = Thread(target=fetch_market_price, args=(symbol,), daemon=True)
-    handle_market_price_subscription.threads[symbol] = [thread]
-    thread.start()
 
 
 

@@ -110,35 +110,57 @@
             container.appendChild(document.createElement('br'));
         });
 
-        // Configure Socket.IO connection
-        const socket = io(window.location.origin + '/market_price', {
+        // Configure Socket.IO connection with debug options
+        const socket = io(window.location.origin + '/account_info', {
             reconnection: true,
             reconnectionAttempts: 10,
             reconnectionDelay: 1000,
             reconnectionDelayMax: 5000,
-            timeout: 10000,
-            autoConnect: true
+            timeout: 20000,
+            autoConnect: true,
+            transports: ['websocket', 'polling'] // explicitly enable both
         });
         
         const instrument = "{{ parsed_data.instrument }}";
         let reconnectTimer = null;
+        let subscribed = false;
+        let updateCount = 0;
+
+        function debugLog(...args) {
+            console.log('[account_info]', ...args);
+        }
 
         // Connection event handlers
         socket.on('connect', () => {
-            console.log('Connected to market_price namespace');
+            debugLog('Connected to account_info namespace');
             clearTimeout(reconnectTimer);
-            socket.emit('subscribe_to_market_price', { symbol: instrument });
-            document.getElementById('current-price').style.color = '';  // Reset color
+            
+            if (!subscribed) {
+                debugLog('Subscribing to', instrument);
+                console.debug('Emitting subscribe_to_market_price', instrument);
+                socket.emit('subscribe_to_market_price', { symbol: instrument });
+                subscribed = true;
+            }
+            
+            const priceElement = document.getElementById('current-price');
+            priceElement.style.color = '';  // Reset color
+            priceElement.textContent = 'Connected, waiting for updates...';
         });
 
         socket.on('connect_error', (error) => {
-            console.log('Connection error:', error);
-            document.getElementById('current-price').style.color = '#ff0000';
+            debugLog('Connection error:', error);
+            const priceElement = document.getElementById('current-price');
+            priceElement.style.color = '#ff0000';
+            priceElement.textContent = 'Connection error, retrying...';
+            subscribed = false;
         });
 
         socket.on('disconnect', (reason) => {
-            console.log('Disconnected from market_price namespace:', reason);
-            document.getElementById('current-price').style.color = '#ff0000';
+            debugLog('Disconnected:', reason);
+            const priceElement = document.getElementById('current-price');
+            priceElement.style.color = '#ff0000';
+            priceElement.textContent = 'Disconnected, reconnecting...';
+            subscribed = false;
             
             // Attempt to reconnect after 1 second if not auto-reconnecting
             if (reason === 'io server disconnect') {
@@ -148,20 +170,34 @@
             }
         });
 
-        // Update price display when we receive data
-        socket.on('market_price', (data) => {
-            console.log('Received price update:', data);
-            
-            if (data && data.symbol === instrument) {
+        // Keep last displayed bid/ask to avoid duplicate DOM updates
+        let lastDisplayed = { bid: null, ask: null };
+        socket.on('account_info', (data) => {
+            try {
+                if (!data || !data.market_prices) return;
+                const mp = data.market_prices[instrument];
+                if (!mp) return; // not for our symbol yet
+
+                updateCount++;
+                debugLog(`Update #${updateCount}:`, mp);
+
+                const bid = Number(mp.bid);
+                const ask = Number(mp.ask);
+                // Skip if identical to last displayed values
+                if (bid === lastDisplayed.bid && ask === lastDisplayed.ask) return;
+
+                lastDisplayed.bid = bid;
+                lastDisplayed.ask = ask;
+
                 const currentPriceElement = document.getElementById('current-price');
                 const orderType = document.getElementById('order_type').value;
-                const price = orderType.includes('BUY') ? data.ask : data.bid;
+                const price = orderType.includes('BUY') ? ask : bid;
 
-                // Update the price display
+                // Update the price display only when values changed
                 currentPriceElement.innerHTML = `
-                    <div class="price-row"><span style="color: #000">Ask:</span> <span style="color: #28a745">${Number(data.ask).toFixed(4)}</span></div>
-                    <div class="price-row"><span style="color: #000">Bid:</span> <span style="color: #dc3545">${Number(data.bid).toFixed(4)}</span></div>
-                    <div class="price-row spread">Spread: <span style="color: #6c757d">${data.spread}</span></div>
+                    <div class="price-row"><span style="color: #000">Ask:</span> <span style="color: #28a745">${ask.toFixed(4)}</span></div>
+                    <div class="price-row"><span style="color: #000">Bid:</span> <span style="color: #dc3545">${bid.toFixed(4)}</span></div>
+                    <div class="price-row spread">Spread: <span style="color: #6c757d">${mp.spread}</span></div>
                 `;
 
                 // Update entry price placeholder if empty
@@ -169,16 +205,42 @@
                 if (entryPriceInput && !entryPriceInput.value) {
                     entryPriceInput.placeholder = price.toFixed(1);
                 }
+            } catch (e) {
+                debugLog('Error processing market price in account_info:', e);
             }
         });
 
-        // Update price display when order type changes
+        // No need to re-subscribe when order type changes; we already receive price updates
         document.getElementById('order_type').addEventListener('change', function() {
             console.log('Order type changed:', this.value);
-            socket.emit('subscribe_to_market_price', { symbol: instrument });
+            // update display immediately using lastDisplayed values
+            if (lastDisplayed.bid !== null && lastDisplayed.ask !== null) {
+                const evt = { bid: lastDisplayed.bid, ask: lastDisplayed.ask, spread: null, symbol: instrument };
+                // reuse handler logic by emitting a custom event (cheaper than re-subscribing)
+                socket.emit('noop');
+                // call update directly
+                const orderType = this.value;
+                const price = orderType.includes('BUY') ? lastDisplayed.ask : lastDisplayed.bid;
+                const currentPriceElement = document.getElementById('current-price');
+                currentPriceElement.innerHTML = `
+                    <div class="price-row"><span style="color: #000">Ask:</span> <span style="color: #28a745">${lastDisplayed.ask.toFixed(4)}</span></div>
+                    <div class="price-row"><span style="color: #000">Bid:</span> <span style="color: #dc3545">${lastDisplayed.bid.toFixed(4)}</span></div>
+                `;
+                const entryPriceInput = document.getElementById('entry_price');
+                if (entryPriceInput && !entryPriceInput.value) entryPriceInput.placeholder = price.toFixed(1);
+            }
         });
 
 
+    </script>
+    <script>
+        // Ensure we unsubscribe and disconnect when leaving the page to avoid dangling listeners
+        window.addEventListener('beforeunload', () => {
+            try {
+                socket.emit('unsubscribe_from_market_price', { symbol: instrument });
+            } catch (e) {}
+            try { socket.disconnect(); } catch (e) {}
+        });
     </script>
 </body>
 </html>
