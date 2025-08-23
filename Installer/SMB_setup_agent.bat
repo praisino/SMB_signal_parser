@@ -107,12 +107,41 @@ echo cd "%%~dp0" >> "%INSTALL_DIR%\SMB.bat"
 echo python "%%~dp0webview_launcher.py" >> "%INSTALL_DIR%\SMB.bat"
 
 :: Create shortcuts using PowerShell
-powershell -NoProfile -ExecutionPolicy Bypass -Command "$WshShell = New-Object -ComObject WScript.Shell; $Shortcut = $WshShell.CreateShortcut([Environment]::GetFolderPath('Desktop') + '\SmartMarketBuddy.lnk'); $Shortcut.TargetPath = '%INSTALL_DIR%\SMB.bat'; $Shortcut.WorkingDirectory = '%INSTALL_DIR%'; $Shortcut.Save(); $StartMenuPath = [Environment]::GetFolderPath('StartMenu') + '\Programs\SmartMarketBuddy'; if (-not (Test-Path $StartMenuPath)) { New-Item -ItemType Directory -Path $StartMenuPath }; $Shortcut = $WshShell.CreateShortcut($StartMenuPath + '\SmartMarketBuddy.lnk'); $Shortcut.TargetPath = '%INSTALL_DIR%\SMB.bat'; $Shortcut.WorkingDirectory = '%INSTALL_DIR%'; $Shortcut.Save()"
+powershell -NoProfile -ExecutionPolicy Bypass -Command "& {
+    $WshShell = New-Object -ComObject WScript.Shell
+    
+    # Create desktop shortcut
+    $Shortcut = $WshShell.CreateShortcut([Environment]::GetFolderPath('Desktop') + '\SmartMarketBuddy.lnk')
+    $Shortcut.TargetPath = '%INSTALL_DIR%\SMB.bat'
+    $Shortcut.WorkingDirectory = '%INSTALL_DIR%'
+    $Shortcut.IconLocation = '%INSTALL_DIR%\static\images\SMB_logo_blue.ico'
+    $Shortcut.Save()
+    
+    # Create Start Menu shortcut
+    $StartMenuPath = [Environment]::GetFolderPath('StartMenu') + '\Programs\SmartMarketBuddy'
+    if (-not (Test-Path $StartMenuPath)) { New-Item -ItemType Directory -Path $StartMenuPath }
+    $Shortcut = $WshShell.CreateShortcut($StartMenuPath + '\SmartMarketBuddy.lnk')
+    $Shortcut.TargetPath = '%INSTALL_DIR%\SMB.bat'
+    $Shortcut.WorkingDirectory = '%INSTALL_DIR%'
+    $Shortcut.IconLocation = '%INSTALL_DIR%\static\images\SMB_logo_blue.ico'
+    $Shortcut.Save()
+}"
+
+:: Create uninstall.bat
+echo @echo off > "%INSTALL_DIR%\uninstall.bat"
+echo echo Uninstalling SmartMarketBuddy... >> "%INSTALL_DIR%\uninstall.bat"
+echo timeout /t 2 /nobreak >> "%INSTALL_DIR%\uninstall.bat"
+echo rd /s /q "%INSTALL_DIR%" >> "%INSTALL_DIR%\uninstall.bat"
+echo del "%USERPROFILE%\Desktop\SmartMarketBuddy.lnk" >> "%INSTALL_DIR%\uninstall.bat"
+echo rd /s /q "%APPDATA%\Microsoft\Windows\Start Menu\Programs\SmartMarketBuddy" >> "%INSTALL_DIR%\uninstall.bat"
+echo echo Uninstallation complete. >> "%INSTALL_DIR%\uninstall.bat"
+echo pause >> "%INSTALL_DIR%\uninstall.bat"
 
 echo.
 echo Installation Complete!
 echo ====================
 echo SmartMarketBuddy has been installed successfully.
 echo Shortcuts have been created on your desktop and in the Start Menu.
+echo An uninstall script has been created at %INSTALL_DIR%\uninstall.bat
 echo.
 pause
