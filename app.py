@@ -58,4 +58,6 @@ if __name__ == '__main__':
 
 
     # Run the app without the Werkzeug reloader for stable background threads
-    socketio.run(app, debug=False, allow_unsafe_werkzeug=True)
+    # When running directly, use regular Flask server
+    # For PyWebView, use webview_launcher.py instead
+    app.run(debug=False)
