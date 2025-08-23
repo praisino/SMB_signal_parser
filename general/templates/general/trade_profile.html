@@ -1,14 +1,17 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Trade Profile</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='general.css') }}">
+{% extends "base.html" %}
+
+{% block title %}Trade Profile{% endblock %}
+
+{% block css %}
+{{ super() }}
+{% endblock css %}
+
+{% block head_scripts %}
     <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
     <script src="https://cdn.socket.io/4.5.4/socket.io.min.js"></script>
-</head>
-<body>
+{% endblock %}
+
+{% block content %}
     <nav class="nav-bar">
         <a href="{{ url_for('general.trade_profile') }}" class="nav-brand">SmartMarketBuddy</a>
         <div class="nav-links">
@@ -145,11 +148,12 @@
             <a href="{{ url_for('general.full_history') }}" class="button" style="margin-top:1rem;">View All History</a>
         </section>
     </main>
-    <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
-    <script src="https://cdn.socket.io/4.5.4/socket.io.min.js"></script>
+    </main>
+{% endblock content %}
+
+{% block scripts %}
     <script>
-        
-       // Real-time clock update in format 'dd-mmm-yyyy hh:mm:ss (Time Zone)'
+        // Real-time clock update in format 'dd-mmm-yyyy hh:mm:ss (Time Zone)'
         const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
         const currentTime = document.getElementById('current-time');
         setInterval(() => {
@@ -396,5 +400,4 @@
     }
 
     </script>
-</body>
-</html>
+{% endblock scripts %}
