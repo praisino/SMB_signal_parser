@@ -121,7 +121,7 @@ def login():
                 # Flash success message
                 current_app.logger.info(f"User {username} logged in successfully. Session info: {session}")
                 flash('Login successful!', 'success')
-                return redirect(url_for('general.link_account'))
+                return redirect(url_for('general.trade_profile'))
             else:
                 error_detail = response.json().get('detail', 'Login failed')
                 flash(error_detail, 'danger')
