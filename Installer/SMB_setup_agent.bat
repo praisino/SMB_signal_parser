@@ -15,8 +15,8 @@ if not exist "%INSTALL_DIR%" mkdir "%INSTALL_DIR%"
 
 :: Step 1: Download Resources
 echo.
-echo Step 1: Downloading required resources...
-echo =======================================
+echo Step 1/5: Downloading required resources...
+echo ========================================
 
 :: Download files using PowerShell helper script
 powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0download_helper.ps1" "%RESOURCE_DIR%\SMB_signal_parser-main.zip" "%RESOURCE_DIR%\tesseract-portable.zip"
@@ -30,8 +30,8 @@ if %ERRORLEVEL% NEQ 0 (
 
 :: Step 2: Extract and Install
 echo.
-echo Step 2: Extracting and Installing Components...
-echo ============================================
+echo Step 2/5: Extracting and Installing Components...
+echo ==============================================
 
 :: Extract archives using PowerShell
 powershell -NoProfile -ExecutionPolicy Bypass -Command "$ErrorActionPreference = 'Stop'; if (Test-Path '%RESOURCE_DIR%\SMB_signal_parser-main.zip') { Write-Host 'Extracting fx_trading_app...'; Expand-Archive -Path '%RESOURCE_DIR%\SMB_signal_parser-main.zip' -DestinationPath '%RESOURCE_DIR%' -Force } else { Write-Host 'Error: SMB_signal_parser-main.zip not found!'; exit 1 }"
@@ -48,8 +48,8 @@ if exist "%RESOURCE_DIR%\python_installer.exe" (
 
 :: Step 3: Setup Virtual Environment and Install Requirements
 echo.
-echo Step 3: Setting up Python Environment...
-echo ====================================
+echo Step 3/5: Setting up Python Environment...
+echo ======================================
 
 :: Refresh environment variables to detect newly installed Python
 powershell -NoProfile -ExecutionPolicy Bypass -Command "$env:Path = [System.Environment]::GetEnvironmentVariable('Path','Machine') + ';' + [System.Environment]::GetEnvironmentVariable('Path','User')"
@@ -83,23 +83,27 @@ if exist "%RESOURCE_DIR%\tesseract-portable" (
 
 :: Step 4: Cleanup
 echo.
-echo Step 4: Cleaning up...
-echo ====================
+echo Step 4/5: Cleaning up...
+echo =====================
 rd /s /q "%RESOURCE_DIR%"
 
 :: Step 5: Create Launch Script and Shortcuts
 echo.
-echo Step 5: Creating shortcuts...
-echo ==========================
+echo Step 5/5: Creating shortcuts...
+echo ============================
 
-:: Create SMB.bat
+:: Create SMB.bat (hidden launcher)
 echo @echo off > "%INSTALL_DIR%\SMB.bat"
 echo call "%%~dp0venv\Scripts\activate.bat" >> "%INSTALL_DIR%\SMB.bat"
 echo cd "%%~dp0" >> "%INSTALL_DIR%\SMB.bat"
 echo python "%%~dp0webview_launcher.py" >> "%INSTALL_DIR%\SMB.bat"
 
+:: Create VBScript launcher to hide command prompt
+echo Set oShell = CreateObject^("WScript.Shell"^) > "%INSTALL_DIR%\SMB_launcher.vbs"
+echo oShell.Run Chr^(34^) ^& "%INSTALL_DIR%\SMB.bat" ^& Chr^(34^), 0, False >> "%INSTALL_DIR%\SMB_launcher.vbs"
+
 :: Create shortcuts using PowerShell
-powershell -NoProfile -ExecutionPolicy Bypass -Command "$WshShell = New-Object -ComObject WScript.Shell; $Shortcut = $WshShell.CreateShortcut([Environment]::GetFolderPath('Desktop') + '\SmartMarketBuddy.lnk'); $Shortcut.TargetPath = '%INSTALL_DIR%\SMB.bat'; $Shortcut.WorkingDirectory = '%INSTALL_DIR%'; $Shortcut.IconLocation = '%INSTALL_DIR%\static\images\SMB_logo_blue.ico'; $Shortcut.Save(); $StartMenuPath = [Environment]::GetFolderPath('StartMenu') + '\Programs\SmartMarketBuddy'; if (-not (Test-Path $StartMenuPath)) { New-Item -ItemType Directory -Path $StartMenuPath }; $Shortcut = $WshShell.CreateShortcut($StartMenuPath + '\SmartMarketBuddy.lnk'); $Shortcut.TargetPath = '%INSTALL_DIR%\SMB.bat'; $Shortcut.WorkingDirectory = '%INSTALL_DIR%'; $Shortcut.IconLocation = '%INSTALL_DIR%\static\images\SMB_logo_blue.ico'; $Shortcut.Save()"
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$WshShell = New-Object -ComObject WScript.Shell; $Shortcut = $WshShell.CreateShortcut([Environment]::GetFolderPath('Desktop') + '\SmartMarketBuddy.lnk'); $Shortcut.TargetPath = '%INSTALL_DIR%\SMB_launcher.vbs'; $Shortcut.WorkingDirectory = '%INSTALL_DIR%'; $Shortcut.IconLocation = '%INSTALL_DIR%\static\images\SMB_logo_blue.ico'; $Shortcut.Save(); $StartMenuPath = [Environment]::GetFolderPath('StartMenu') + '\Programs\SmartMarketBuddy'; if (-not (Test-Path $StartMenuPath)) { New-Item -ItemType Directory -Path $StartMenuPath }; $Shortcut = $WshShell.CreateShortcut($StartMenuPath + '\SmartMarketBuddy.lnk'); $Shortcut.TargetPath = '%INSTALL_DIR%\SMB_launcher.vbs'; $Shortcut.WorkingDirectory = '%INSTALL_DIR%'; $Shortcut.IconLocation = '%INSTALL_DIR%\static\images\SMB_logo_blue.ico'; $Shortcut.Save()"
 
 :: Create uninstall.bat
 echo @echo off > "%INSTALL_DIR%\uninstall.bat"
@@ -119,31 +123,17 @@ echo Shortcuts have been created on your desktop and in the Start Menu.
 echo An uninstall script has been created at %INSTALL_DIR%\uninstall.bat
 echo.
 
-:: Check for MT5 Installation
-powershell -NoProfile -ExecutionPolicy Bypass -Command "& {
-    if (Test-Path 'C:\Program Files\MetaTrader 5' -PathType Container) {
-        Write-Host 'MetaTrader 5 is installed.'
-        Write-Host 'IMPORTANT: Please ensure that:'
-        Write-Host '1. You are logged into your broker account in MT5'
-        Write-Host '2. Algorithmic trading is enabled in MT5:'
-        Write-Host '   - Open MT5'
-        Write-Host '   - Go to Tools -> Options -> Expert Advisors'
-        Write-Host '   - Enable "Allow automated trading"'
-        Write-Host '   - Enable "Allow WebRequest for listed URL"'
-        Write-Host '   - Add "localhost" to the WebRequest URLs list'
-    } else {
-        Write-Host 'NOTICE: MetaTrader 5 is not installed.'
-        Write-Host 'Please follow these steps to install MT5:'
-        Write-Host '1. Visit your broker''s website'
-        Write-Host '2. Download and install MetaTrader 5'
-        Write-Host '3. Create/Login to your trading account'
-        Write-Host '4. Enable Algorithmic Trading in MT5 settings:'
-        Write-Host '   - Open MT5'
-        Write-Host '   - Go to Tools -> Options -> Expert Advisors'
-        Write-Host '   - Enable "Allow automated trading"'
-        Write-Host '   - Enable "Allow WebRequest for listed URL"'
-        Write-Host '   - Add "localhost" to the WebRequest URLs list'
-    }
-}"
+:: Display MT5 setup instructions
+echo.
+echo IMPORTANT MT5 SETUP INSTRUCTIONS:
+echo ===============================
+echo Please ensure that:
+echo 1. You have MetaTrader 5 installed and are logged into your broker account
+echo 2. Algorithmic trading is enabled in MT5:
+echo    - Open MT5
+echo    - Go to Tools -^> Options -^> Expert Advisors
+echo    - Enable "Allow automated trading"
+echo    - Enable "Allow WebRequest for listed URL"
+echo    - Add "localhost" to the WebRequest URLs list
 echo.
 pause
