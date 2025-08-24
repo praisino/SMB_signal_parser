@@ -14,7 +14,7 @@ def main():
 
     # Create a window with PyWebView
     webview.create_window(
-        title='SMB - Signal Parser',
+        title='SmartMarketBuddy',
         url='http://127.0.0.1:5000',
         width=1024,
         height=768,
