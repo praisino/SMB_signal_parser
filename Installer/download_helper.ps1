@@ -20,7 +20,7 @@ function Get-GoogleDriveFile {
 }
 
 # Download fx_trading_app
-Write-Host 'Downloading fx_trading_app...'
+Write-Host 'Downloading SMB Signal parser...'
 Get-GoogleDriveFile -fileId '1z2R5EfNEMJ55oGx_kMOde6JGYpK7KZIg' -fileName $args[0]
 
 # Download tesseract

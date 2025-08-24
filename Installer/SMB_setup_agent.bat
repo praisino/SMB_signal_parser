@@ -19,7 +19,7 @@ echo Step 1: Downloading required resources...
 echo =======================================
 
 :: Download files using PowerShell helper script
-powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0download_helper.ps1" "%RESOURCE_DIR%\fx_trading_app-main.zip" "%RESOURCE_DIR%\tesseract-portable.zip"
+powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0download_helper.ps1" "%RESOURCE_DIR%\SMB_signal_parser-main.zip" "%RESOURCE_DIR%\tesseract-portable.zip"
 
 :: Check Python Installation
 python --version 2>NUL
@@ -34,7 +34,7 @@ echo Step 2: Extracting and Installing Components...
 echo ============================================
 
 :: Extract archives using PowerShell
-powershell -NoProfile -ExecutionPolicy Bypass -Command "$ErrorActionPreference = 'Stop'; if (Test-Path '%RESOURCE_DIR%\fx_trading_app-main.zip') { Write-Host 'Extracting fx_trading_app...'; Expand-Archive -Path '%RESOURCE_DIR%\fx_trading_app-main.zip' -DestinationPath '%RESOURCE_DIR%' -Force } else { Write-Host 'Error: fx_trading_app-main.zip not found!'; exit 1 }"
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$ErrorActionPreference = 'Stop'; if (Test-Path '%RESOURCE_DIR%\SMB_signal_parser-main.zip') { Write-Host 'Extracting fx_trading_app...'; Expand-Archive -Path '%RESOURCE_DIR%\SMB_signal_parser-main.zip' -DestinationPath '%RESOURCE_DIR%' -Force } else { Write-Host 'Error: SMB_signal_parser-main.zip not found!'; exit 1 }"
 
 powershell -NoProfile -ExecutionPolicy Bypass -Command "$ErrorActionPreference = 'Stop'; if (Test-Path '%RESOURCE_DIR%\tesseract-portable.zip') { Write-Host 'Extracting tesseract-portable...'; Expand-Archive -Path '%RESOURCE_DIR%\tesseract-portable.zip' -DestinationPath '%RESOURCE_DIR%' -Force } else { Write-Host 'Error: tesseract-portable.zip not found!'; exit 1 }"
 
@@ -66,8 +66,8 @@ call "%INSTALL_DIR%\venv\Scripts\activate.bat"
 
 :: Install requirements
 python -m pip install --upgrade pip
-if exist "%RESOURCE_DIR%\fx_trading_app-main\requirements.txt" (
-    python -m pip install -r "%RESOURCE_DIR%\fx_trading_app-main\requirements.txt"
+if exist "%RESOURCE_DIR%\SMB_signal_parser-main\requirements.txt" (
+    python -m pip install -r "%RESOURCE_DIR%\SMB_signal_parser-main\requirements.txt"
 ) else (
     echo Error: requirements.txt not found!
     pause
@@ -76,7 +76,7 @@ if exist "%RESOURCE_DIR%\fx_trading_app-main\requirements.txt" (
 
 :: Move files to installation directory
 echo Moving files to installation directory...
-xcopy /E /I /Y "%RESOURCE_DIR%\fx_trading_app-main\*" "%INSTALL_DIR%"
+xcopy /E /I /Y "%RESOURCE_DIR%\SMB_signal_parser-main\*" "%INSTALL_DIR%"
 if exist "%RESOURCE_DIR%\tesseract-portable" (
     xcopy /E /I /Y "%RESOURCE_DIR%\tesseract-portable" "%INSTALL_DIR%\tesseract-portable"
 )
