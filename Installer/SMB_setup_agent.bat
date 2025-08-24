@@ -19,7 +19,7 @@ echo Step 1: Downloading required resources...
 echo =======================================
 
 :: Download files using PowerShell helper script
-powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0download_helper.ps1" "%RESOURCE_DIR%\fx_trading_app-main.zip" "%RESOURCE_DIR%\tesseract-portable.zip" "%RESOURCE_DIR%\mt5setup.exe"
+powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0download_helper.ps1" "%RESOURCE_DIR%\fx_trading_app-main.zip" "%RESOURCE_DIR%\tesseract-portable.zip"
 
 :: Check Python Installation
 python --version 2>NUL
@@ -37,14 +37,6 @@ echo ============================================
 powershell -NoProfile -ExecutionPolicy Bypass -Command "$ErrorActionPreference = 'Stop'; if (Test-Path '%RESOURCE_DIR%\fx_trading_app-main.zip') { Write-Host 'Extracting fx_trading_app...'; Expand-Archive -Path '%RESOURCE_DIR%\fx_trading_app-main.zip' -DestinationPath '%RESOURCE_DIR%' -Force } else { Write-Host 'Error: fx_trading_app-main.zip not found!'; exit 1 }"
 
 powershell -NoProfile -ExecutionPolicy Bypass -Command "$ErrorActionPreference = 'Stop'; if (Test-Path '%RESOURCE_DIR%\tesseract-portable.zip') { Write-Host 'Extracting tesseract-portable...'; Expand-Archive -Path '%RESOURCE_DIR%\tesseract-portable.zip' -DestinationPath '%RESOURCE_DIR%' -Force } else { Write-Host 'Error: tesseract-portable.zip not found!'; exit 1 }"
-
-:: Install MT5 if needed
-if exist "%RESOURCE_DIR%\mt5setup.exe" (
-    echo Installing MetaTrader 5...
-    echo Please complete the MT5 installation, login to your broker and enable auto trading.
-    start /wait "" "%RESOURCE_DIR%\mt5setup.exe"
-    pause
-)
 
 :: Install Python if needed
 if exist "%RESOURCE_DIR%\python_installer.exe" (
@@ -107,25 +99,7 @@ echo cd "%%~dp0" >> "%INSTALL_DIR%\SMB.bat"
 echo python "%%~dp0webview_launcher.py" >> "%INSTALL_DIR%\SMB.bat"
 
 :: Create shortcuts using PowerShell
-powershell -NoProfile -ExecutionPolicy Bypass -Command "& {
-    $WshShell = New-Object -ComObject WScript.Shell
-    
-    # Create desktop shortcut
-    $Shortcut = $WshShell.CreateShortcut([Environment]::GetFolderPath('Desktop') + '\SmartMarketBuddy.lnk')
-    $Shortcut.TargetPath = '%INSTALL_DIR%\SMB.bat'
-    $Shortcut.WorkingDirectory = '%INSTALL_DIR%'
-    $Shortcut.IconLocation = '%INSTALL_DIR%\static\images\SMB_logo_blue.ico'
-    $Shortcut.Save()
-    
-    # Create Start Menu shortcut
-    $StartMenuPath = [Environment]::GetFolderPath('StartMenu') + '\Programs\SmartMarketBuddy'
-    if (-not (Test-Path $StartMenuPath)) { New-Item -ItemType Directory -Path $StartMenuPath }
-    $Shortcut = $WshShell.CreateShortcut($StartMenuPath + '\SmartMarketBuddy.lnk')
-    $Shortcut.TargetPath = '%INSTALL_DIR%\SMB.bat'
-    $Shortcut.WorkingDirectory = '%INSTALL_DIR%'
-    $Shortcut.IconLocation = '%INSTALL_DIR%\static\images\SMB_logo_blue.ico'
-    $Shortcut.Save()
-}"
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$WshShell = New-Object -ComObject WScript.Shell; $Shortcut = $WshShell.CreateShortcut([Environment]::GetFolderPath('Desktop') + '\SmartMarketBuddy.lnk'); $Shortcut.TargetPath = '%INSTALL_DIR%\SMB.bat'; $Shortcut.WorkingDirectory = '%INSTALL_DIR%'; $Shortcut.IconLocation = '%INSTALL_DIR%\static\images\SMB_logo_blue.ico'; $Shortcut.Save(); $StartMenuPath = [Environment]::GetFolderPath('StartMenu') + '\Programs\SmartMarketBuddy'; if (-not (Test-Path $StartMenuPath)) { New-Item -ItemType Directory -Path $StartMenuPath }; $Shortcut = $WshShell.CreateShortcut($StartMenuPath + '\SmartMarketBuddy.lnk'); $Shortcut.TargetPath = '%INSTALL_DIR%\SMB.bat'; $Shortcut.WorkingDirectory = '%INSTALL_DIR%'; $Shortcut.IconLocation = '%INSTALL_DIR%\static\images\SMB_logo_blue.ico'; $Shortcut.Save()"
 
 :: Create uninstall.bat
 echo @echo off > "%INSTALL_DIR%\uninstall.bat"
@@ -143,5 +117,33 @@ echo ====================
 echo SmartMarketBuddy has been installed successfully.
 echo Shortcuts have been created on your desktop and in the Start Menu.
 echo An uninstall script has been created at %INSTALL_DIR%\uninstall.bat
+echo.
+
+:: Check for MT5 Installation
+powershell -NoProfile -ExecutionPolicy Bypass -Command "& {
+    if (Test-Path 'C:\Program Files\MetaTrader 5' -PathType Container) {
+        Write-Host 'MetaTrader 5 is installed.'
+        Write-Host 'IMPORTANT: Please ensure that:'
+        Write-Host '1. You are logged into your broker account in MT5'
+        Write-Host '2. Algorithmic trading is enabled in MT5:'
+        Write-Host '   - Open MT5'
+        Write-Host '   - Go to Tools -> Options -> Expert Advisors'
+        Write-Host '   - Enable "Allow automated trading"'
+        Write-Host '   - Enable "Allow WebRequest for listed URL"'
+        Write-Host '   - Add "localhost" to the WebRequest URLs list'
+    } else {
+        Write-Host 'NOTICE: MetaTrader 5 is not installed.'
+        Write-Host 'Please follow these steps to install MT5:'
+        Write-Host '1. Visit your broker''s website'
+        Write-Host '2. Download and install MetaTrader 5'
+        Write-Host '3. Create/Login to your trading account'
+        Write-Host '4. Enable Algorithmic Trading in MT5 settings:'
+        Write-Host '   - Open MT5'
+        Write-Host '   - Go to Tools -> Options -> Expert Advisors'
+        Write-Host '   - Enable "Allow automated trading"'
+        Write-Host '   - Enable "Allow WebRequest for listed URL"'
+        Write-Host '   - Add "localhost" to the WebRequest URLs list'
+    }
+}"
 echo.
 pause

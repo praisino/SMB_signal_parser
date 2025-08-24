@@ -14,7 +14,7 @@ def main():
 
     # Create a window with PyWebView
     webview.create_window(
-        title='FX Trading App',
+        title='SMB - Signal Parser',
         url='http://127.0.0.1:5000',
         width=1024,
         height=768,

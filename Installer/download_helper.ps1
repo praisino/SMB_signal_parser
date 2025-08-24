@@ -26,9 +26,3 @@ Get-GoogleDriveFile -fileId '1z2R5EfNEMJ55oGx_kMOde6JGYpK7KZIg' -fileName $args[
 # Download tesseract
 Write-Host 'Downloading tesseract-portable...'
 Get-GoogleDriveFile -fileId '1ODIU6A-hh20bYpxorXyfRmqfUUd-wcSy' -fileName $args[1]
-
-# Download MT5 if needed
-if (-not (Test-Path 'C:\Program Files\MetaTrader 5' -PathType Container)) {
-    Write-Host 'Downloading MT5 Setup...'
-    Get-GoogleDriveFile -fileId '1h0ziDJ1sgUK1MVidcx2x-z7dMUgxfZ-L' -fileName $args[2]
-}
