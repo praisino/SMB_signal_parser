@@ -252,6 +252,51 @@ li {
     color: #0c5460;
 }
 
+/* Message box styles */
+.message-box {
+    text-align: center;
+    margin-bottom: 30px;
+    padding: 20px;
+    border-radius: 12px;
+    background: linear-gradient(145deg, #f8fafc, #ffffff);
+}
+
+.message-box h4 {
+    color: #1565c0;
+    margin-bottom: 20px;
+    font-size: 1.8rem;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+}
+
+.message-box p {
+    color: #424242;
+    font-size: 1.1rem;
+    line-height: 1.6;
+    margin-bottom: 25px;
+}
+
+.redirect-link {
+    margin-top: 20px;
+    font-size: 1rem;
+    color: #616161;
+}
+
+.redirect-link a {
+    color: #1976d2;
+    text-decoration: none;
+    font-weight: 600;
+    padding: 8px 16px;
+    border-radius: 8px;
+    transition: all 0.2s ease;
+}
+
+.redirect-link a:hover {
+    background: #e3f2fd;
+    color: #1565c0;
+    text-decoration: none;
+}
+
 /* Responsive styles for mobile devices */
 @media (max-width: 600px) {
     .container {
@@ -260,5 +305,15 @@ li {
     }
     h2 {
         font-size: 1.15rem;
+    }
+    .message-box h4 {
+        font-size: 1.5rem;
+    }
+    .message-box p {
+        font-size: 1rem;
+    }
+    .countdown {
+        padding: 12px 20px;
+        font-size: 1.1rem;
     }
 }

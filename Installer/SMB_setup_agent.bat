@@ -1,7 +1,7 @@
 @echo off
 setlocal enabledelayedexpansion
 
-echo SmartMarketBuddy Installation Script
+echo SmartMarketBuddy Installation Agent
 echo ===================================
 
 :: Set up directories
@@ -21,10 +21,19 @@ echo ========================================
 :: Download files using PowerShell helper script
 powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0download_helper.ps1" "%RESOURCE_DIR%\SMB_signal_parser-main.zip" "%RESOURCE_DIR%\tesseract-portable.zip"
 
-:: Check Python Installation
-python --version 2>NUL
-if %ERRORLEVEL% NEQ 0 (
-    echo Python not found. Downloading Python %PYTHON_VERSION%...
+:: Check for Python 3.12 specifically
+set "PYTHON312_PATH="
+for %%I in (python.exe python3.exe python312.exe python3.12.exe) do (
+    for /f "tokens=*" %%P in ('where %%I 2^>nul') do (
+        for /f "tokens=2" %%V in ('cmd /c "%%P" -V 2^>^&1') do (
+            echo %%V | findstr /B "3.12" > nul && set "PYTHON312_PATH=%%P"
+        )
+    )
+)
+
+:: Download Python 3.12 if not found or if wrong version is installed
+if not defined PYTHON312_PATH (
+    echo Python 3.12 not found. Downloading Python %PYTHON_VERSION%...
     powershell -NoProfile -ExecutionPolicy Bypass -Command "$ErrorActionPreference = 'Stop'; $arch = if ([Environment]::Is64BitOperatingSystem) { 'amd64' } else { 'win32' }; $pythonUrl = 'https://www.python.org/ftp/python/%PYTHON_VERSION%.0/python-%PYTHON_VERSION%.0-' + $arch + '.exe'; Write-Host 'Downloading Python...'; Invoke-WebRequest -Uri $pythonUrl -OutFile '%RESOURCE_DIR%\python_installer.exe'"
 )
 
@@ -40,10 +49,20 @@ powershell -NoProfile -ExecutionPolicy Bypass -Command "$ErrorActionPreference =
 
 :: Install Python if needed
 if exist "%RESOURCE_DIR%\python_installer.exe" (
-    echo Installing Python %PYTHON_VERSION%...
-    "%RESOURCE_DIR%\python_installer.exe" /quiet InstallAllUsers=0 PrependPath=1
+    echo Installing Python %PYTHON_VERSION% locally...
+    :: Install Python to the app directory without adding to PATH
+    "%RESOURCE_DIR%\python_installer.exe" /quiet InstallAllUsers=0 PrependPath=0 TargetDir="%INSTALL_DIR%\python312" Include_pip=1
     :: Wait for Python installation to complete
     timeout /t 30 /nobreak
+    set "PYTHON312_PATH=%INSTALL_DIR%\python312\python.exe"
+)
+
+:: Verify Python 3.12 installation
+if not defined PYTHON312_PATH if exist "%INSTALL_DIR%\python312\python.exe" set "PYTHON312_PATH=%INSTALL_DIR%\python312\python.exe"
+if not defined PYTHON312_PATH (
+    echo Error: Python 3.12 could not be found or installed.
+    pause
+    exit /b 1
 )
 
 :: Step 3: Setup Virtual Environment and Install Requirements
@@ -51,23 +70,23 @@ echo.
 echo Step 3/5: Setting up Python Environment...
 echo ======================================
 
-:: Refresh environment variables to detect newly installed Python
-powershell -NoProfile -ExecutionPolicy Bypass -Command "$env:Path = [System.Environment]::GetEnvironmentVariable('Path','Machine') + ';' + [System.Environment]::GetEnvironmentVariable('Path','User')"
-
-:: Create and activate virtual environment
-python -m venv "%INSTALL_DIR%\venv"
+:: Create virtual environment using the specific Python 3.12
+echo Creating virtual environment with Python 3.12...
+"%PYTHON312_PATH%" -m venv "%INSTALL_DIR%\venv"
 if %ERRORLEVEL% NEQ 0 (
     echo Error creating virtual environment. Installation cannot continue.
     pause
     exit /b 1
 )
 
+:: Activate virtual environment and use its Python for all operations
 call "%INSTALL_DIR%\venv\Scripts\activate.bat"
 
-:: Install requirements
-python -m pip install --upgrade pip
+:: Install requirements using the virtual environment's Python
+echo Installing dependencies in virtual environment...
+"%INSTALL_DIR%\venv\Scripts\python.exe" -m pip install --upgrade pip
 if exist "%RESOURCE_DIR%\SMB_signal_parser-main\requirements.txt" (
-    python -m pip install -r "%RESOURCE_DIR%\SMB_signal_parser-main\requirements.txt"
+    "%INSTALL_DIR%\venv\Scripts\python.exe" -m pip install -r "%RESOURCE_DIR%\SMB_signal_parser-main\requirements.txt"
 ) else (
     echo Error: requirements.txt not found!
     pause
@@ -96,7 +115,7 @@ echo ============================
 echo @echo off > "%INSTALL_DIR%\SMB.bat"
 echo call "%%~dp0venv\Scripts\activate.bat" >> "%INSTALL_DIR%\SMB.bat"
 echo cd "%%~dp0" >> "%INSTALL_DIR%\SMB.bat"
-echo python "%%~dp0webview_launcher.py" >> "%INSTALL_DIR%\SMB.bat"
+echo "%%~dp0venv\Scripts\python.exe" "%%~dp0webview_launcher.py" >> "%INSTALL_DIR%\SMB.bat"
 
 :: Create VBScript launcher to hide command prompt
 echo Set oShell = CreateObject^("WScript.Shell"^) > "%INSTALL_DIR%\SMB_launcher.vbs"
