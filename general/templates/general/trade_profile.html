@@ -12,24 +12,6 @@
 {% endblock %}
 
 {% block content %}
-    <nav class="nav-bar">
-        <a href="{{ url_for('general.trade_profile') }}" class="nav-brand">SmartMarketBuddy</a>
-        <div class="nav-links">
-            <a href="{{ url_for('general.trade_profile') }}" class="nav-button">Trade Profile</a>
-            <a href="{{ url_for('general.link_account') }}" class="nav-button">Link Account</a>
-            <a href="{{ url_for('auth.logout') }}" class="nav-button">Logout</a>
-        </div>
-    </nav>
-    <!-- Flash messages -->
-    {% with messages = get_flashed_messages(with_categories=true) %}
-      {% if messages %}
-        <div id="flash-messages">
-          {% for category, message in messages %}
-            <div class="flash flash-{{ category }}">{{ message }}</div>
-          {% endfor %}
-        </div>
-      {% endif %}
-    {% endwith %}
 
     <header>
         <h1>Welcome, {{ username }}!</h1>
@@ -45,7 +27,6 @@
         <!-- Linked Accounts -->
         <section>
             <h2>Linked Account</h2>
-            <a href="{{ url_for('general.link_account') }}" class="button" style="margin-bottom: 1rem; display: inline-block;">Add/Link Account</a>
             <table>
                 <thead>
                     <tr>
@@ -147,7 +128,6 @@
             </table>
             <a href="{{ url_for('general.full_history') }}" class="button" style="margin-top:1rem;">View All History</a>
         </section>
-    </main>
     </main>
 {% endblock content %}
 

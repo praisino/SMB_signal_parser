@@ -2,10 +2,11 @@ from flask import render_template, session, redirect, url_for, request, jsonify,
 from datetime import datetime, timedelta
 import json
 import pytz
-from . import general_bp
-from .utils import initialize_mt5, get_account_details, fetch_open_trades, fetch_pending_orders, place_trade, modify_order, add_group_order, get_group_order, get_group_order_count, manage_live_trades
-from .signal_parser import parse_signal_with_llm, clean_signals
-from .ocr_utils import extract_text_from_image
+from general import general_bp
+from models import db, User, Transaction, Feedback
+from general.utils import initialize_mt5, get_account_details, fetch_open_trades, fetch_pending_orders, place_trade, modify_order, add_group_order, get_group_order, get_group_order_count, manage_live_trades
+from general.signal_parser import parse_signal_with_llm, clean_signals
+from general.ocr_utils import extract_text_from_image
 import logging
 import MetaTrader5 as mt5
 import traceback
@@ -53,69 +54,89 @@ def get_mt5_install_path():
         pass
     return None
 
-@general_bp.route('/link_account', methods=['GET', 'POST'])
-def link_account():
+@general_bp.route('/user_profile', methods=['GET', 'POST'])
+def user_profile():
+    if 'user' not in session:
+        return redirect(url_for('auth.login'))
+
+    user = User.query.filter_by(username=session['user']).first()
+    if not user:
+        flash("User not found.", "error")
+        return redirect(url_for('auth.login'))
+
     if request.method == 'POST':
-        login = request.form.get('login')
-        password = request.form.get('password')
-        server = request.form.get('server')
+        # Handle feedback submission
+        feedback_content = request.form.get('feedback')
+        if feedback_content:
+            feedback = Feedback(
+                user_id=user.id,
+                content=feedback_content
+            )
+            db.session.add(feedback)
+            db.session.commit()
+            flash("Thank you for your feedback!", "success")
 
-        if not (login and password and server):
-            flash("All fields are required.", "error")
-            return render_template('general/link_account.html')
+        # Handle withdrawal request
+        if 'withdraw' in request.form and user.referral_earnings > 0:
+            # Create a new transaction
+            transaction = Transaction(
+                user_id=user.id,
+                amount=user.referral_earnings,
+                status='pending',
+                reference=f'WD-{user.id}-{datetime.now().strftime("%Y%m%d%H%M%S")}'
+            )
+            db.session.add(transaction)
+            user.referral_earnings = 0  # Reset earnings after withdrawal request
+            db.session.commit()
+            flash("Withdrawal request submitted successfully!", "success")
 
-        mt5_default_path = get_mt5_install_path()
-        if not mt5_default_path:
-            flash("MetaTrader 5 installation not found.", "error")
-            return render_template('general/link_account.html')
+    # Generate referral ID if not exists
+    if not user.referral_id:
+        user.generate_referral_id()
+        db.session.commit()
 
-        mt5_config_path = os.path.join(mt5_default_path, "config")
-        terminal_ini_path = os.path.join(mt5_config_path, "terminal.ini")
-        os.makedirs(mt5_config_path, exist_ok=True)
+    # Get recent transactions
+    transactions = Transaction.query.filter_by(user_id=user.id).order_by(Transaction.created_at.desc()).limit(10).all()
 
-        ini_content = f"""[Common]
-Login={login}
-Password={password}
-Server={server}
-AlgoTrading=1
-WebRequestAllowURLs=https://api.myservice.com,https://another.api
+    # Get trading statistics from group orders
+    import os
+    from general.utils import get_group_orders
 
-[Experts]
-AllowLiveTrading=1
-AllowDllImport=1
-Enabled=1
-"""
+    group_orders = get_group_orders()
+    total_trades = sum(order['no_of_trades'] for order in group_orders.values() if isinstance(order, dict))
+    
+    sl_management_counts = {'default': 0, 'break_even_basic': 0, 'break_even_adv': 0}
+    for order in group_orders.values():
+        if isinstance(order, dict):
+            stop_losses = order.get('stop_losses', [])
+            entry_price = order.get('entry_price')
+            if len(stop_losses) == 1:  # Default
+                sl_management_counts['default'] += 1
+            elif all(sl == entry_price for sl in stop_losses):  # Break Even Basic
+                sl_management_counts['break_even_basic'] += 1
+            elif any(sl != entry_price and sl != order.get('stop_loss') for sl in stop_losses):  # Break Even Advanced
+                sl_management_counts['break_even_adv'] += 1
 
-        with open(terminal_ini_path, "w") as f:
-            f.write(ini_content)
+    user_stats = {
+        'signals_parsed': user.signals_parsed,
+        'total_trades': total_trades,
+        'sl_mgmt': {
+            'default': sl_management_counts['default'],
+            'break_even_basic': sl_management_counts['break_even_basic'],
+            'break_even_adv': sl_management_counts['break_even_adv']
+        }
+    }
 
-        terminal_exe = os.path.join(mt5_default_path, "terminal64.exe")
-        if not os.path.exists(terminal_exe):
-            terminal_exe = os.path.join(mt5_default_path, "terminal.exe")
-        if not os.path.exists(terminal_exe):
-            flash("MetaTrader 5 terminal executable not found.", "error")
-            return render_template('general/link_account.html')
+    next_subscription = user.expiry.strftime('%Y-%m-%d') if user.expiry else 'No active subscription'
 
-        # Kill any running MetaTrader 5 terminals before launching a new one
-        try:
-            # /F = force, /IM = image name, /T = terminate child processes
-            os.system('taskkill /F /IM terminal64.exe /T')
-            os.system('taskkill /F /IM terminal.exe /T')
-            
-            time.sleep(2)  # Give it a moment to close
-        except Exception as e:
-            logging.warning(f"Could not close existing MT5 terminals: {e}")
-
-        try:
-            subprocess.Popen([terminal_exe, "/config:config\\terminal.ini"], cwd=mt5_default_path)
-            flash("MetaTrader 5 launched with your credentials.", "success")
-        except Exception as e:
-            flash(f"Failed to launch MetaTrader 5: {e}", "error")
-            return render_template('general/link_account.html')
-
-        return redirect(url_for('general.trade_profile'))
-
-    return render_template('general/link_account.html')
+    return render_template('general/user_profile.html',
+                         user=user,
+                         stats=user_stats,
+                         next_subscription_date=next_subscription,
+                         referral={'id': user.referral_id,
+                                 'subscribed_count': user.referral_count,
+                                 'reward': user.referral_earnings,
+                                 'transactions': transactions})
 
 
 @general_bp.route('/trade_profile')
@@ -186,7 +207,7 @@ def account_info(app):
                     logging.debug(f"Failed to collect market prices: {e}")
                     new_data['market_prices'] = None
                 try:
-                    from .sl_manager import check_and_update_group_sl
+                    from general.sl_manager import check_and_update_group_sl
                     check_and_update_group_sl(new_data['open_trades'])
                 except Exception as e:
                     logging.info(f"SL manager not applied: {e}")
@@ -259,6 +280,11 @@ def account_trade(account_id):
     if 'user' not in session:
         return redirect(url_for('auth.login'))
 
+    user = User.query.filter_by(username=session['user']).first()
+    if not user:
+        flash("User not found", "error")
+        return redirect(url_for('auth.login'))
+
     try:
         logging.info(f"Accessing /account_trade with account_id: {account_id}")
         logging.info("Fetching account info...")
@@ -270,9 +296,7 @@ def account_trade(account_id):
         logging.info(f"Trades retrieved: {trades}")
     except Exception as e:
         flash(f"Error accessing account or trades: {e}", "danger")
-        return render_template('general/account_trade.html', account_id=account_id, account_info=None, trades=None)
-
-    # Handle form submission for trading signals
+        return render_template('general/account_trade.html', account_id=account_id, account_info=None, trades=None)    # Handle form submission for trading signals
     if request.method == "POST":
         input_type = request.form.get("input_type", "text")
         signal_text = ""
@@ -300,7 +324,7 @@ def account_trade(account_id):
         else:
             try:
                 logging.info("Parsing signal...")
-                parsed_data = parse_signal_with_llm(clean_signals(signal_text))
+                parsed_data = parse_signal_with_llm(clean_signals(signal_text), user)
 
                 # Log the parsed data
                 logging.info(f"Parsed data: {parsed_data}") 
@@ -336,6 +360,12 @@ def confirm_signal():
     try:
         # Initialize MT5
         initialize_mt5()
+
+        # Get current user
+        user = User.query.filter_by(username=session['user']).first()
+        if not user:
+            flash("User not found", "error")
+            return redirect(url_for('auth.login'))
         
         # Parse form data
         account_id = int(request.form.get("account_id"))
@@ -427,11 +457,9 @@ def confirm_signal():
             logging.info(f"Placing trade {i + 1} of {number_of_trades}...")     
             tp = take_profits[i] if i < len(take_profits) else take_profits[-1]
             logging.info(f"order_type: {order_type}, lot_size: {lot_size}, stop_loss: {stop_loss}, tp: {tp}, symbol: {symbol}")
-            ticket_id = place_trade(symbol, order_type, lot_size, stop_loss, tp, entry_price)
+            ticket_id = place_trade(symbol, order_type, lot_size, stop_loss, tp, entry_price, user=user, sl_mgmt_type=sl_management)
             group_data["tickets"].append(ticket_id)
-            logging.info(f"Ticket ID: {ticket_id}")
-
-        
+            logging.info(f"Ticket ID: {ticket_id}")        
         # Save group data
         logging.info(f"Saving group data: /n {group_data}")
         add_group_order(group_id, group_data)
@@ -608,7 +636,7 @@ def fetch_trade_history(n=50):
         }
         if history:
             for deal in history[-n:]:
-                if deal.type != 0:
+                if deal.entry != 0:
                     trades.append({
                         "id": deal.ticket,
                         "symbol": deal.symbol,

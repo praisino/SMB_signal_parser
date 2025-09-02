@@ -120,7 +120,7 @@ def fetch_pending_orders():
         except Exception:
             pass
 
-def place_trade(symbol, order_type, lot_size, stop_loss, tp, entry_price=None):
+def place_trade(symbol, order_type, lot_size, stop_loss, tp, entry_price=None, user=None, sl_mgmt_type=None):
     """
     Places a trade order in MetaTrader 5.
     :param symbol: Trading symbol (e.g., "XAUUSD").
@@ -129,6 +129,8 @@ def place_trade(symbol, order_type, lot_size, stop_loss, tp, entry_price=None):
     :param stop_loss: Stop-loss price.
     :param tp: Take-profit price.
     :param entry_price: Entry price for pending orders (optional).
+    :param user: User model instance for tracking stats.
+    :param sl_mgmt_type: Type of SL management ('default', 'break_even_basic', 'break_even_adv').
     """
     initialize_mt5()
     try:
@@ -246,6 +248,17 @@ def place_trade(symbol, order_type, lot_size, stop_loss, tp, entry_price=None):
             raise ValueError(f"Trade failed: {result.comment}. {error_desc}")
             
         logging.info(f"Trade successful - Ticket ID: {result.order}")
+        
+        # Update user stats if user is provided
+        if user:
+            user.total_trades += 1
+            if sl_mgmt_type == 'break_even_basic':
+                user.sl_mgmt_basic += 1
+            elif sl_mgmt_type == 'break_even_adv':
+                user.sl_mgmt_adv += 1
+            else:
+                user.sl_mgmt_default += 1
+                
         return result.order
     finally:
         mt5.shutdown()

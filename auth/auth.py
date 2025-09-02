@@ -21,6 +21,7 @@ def signup():
     if request.method == 'POST':
         username = request.form['username']
         email = request.form['email']
+        referral_id = request.form.get('referral_id', '')  # Optional referral ID
         date_of_birth = request.form['date_of_birth']
         country = request.form['country']
         agree_terms = 'agree_terms' in request.form
@@ -44,6 +45,7 @@ def signup():
                 "password": password,
                 "date_of_birth": formatted_dob,
                 "country": country,
+                "referral_id": referral_id if referral_id else None,
             }
 
             # Send registration request to backend
@@ -54,6 +56,28 @@ def signup():
             )
             
             if response.status_code == 200:
+                # Also create user in local database
+                from models import User, db
+                local_user = User(
+                    username=username,
+                    email=email,
+                    date_of_birth=dob,
+                    country=country,
+                    agree_terms=agree_terms,
+                    consent_reach=consent_reach
+                )
+                local_user.set_password(password)
+                db.session.add(local_user)
+                try:
+                    db.session.commit()
+                    # Generate referral ID after commit since it needs the user's ID
+                    local_user.generate_referral_id()
+                    db.session.commit()
+                except Exception as e:
+                    current_app.logger.error(f"Failed to create local user: {str(e)}")
+                    db.session.rollback()
+                    # Continue anyway since the backend registration was successful
+                
                 flash('Account created successfully. Please log in.')
                 return redirect(url_for('auth.login'))
             else:
@@ -108,6 +132,36 @@ def login():
                 session['subscription_required'] = auth_data['subscription_required']
                 session['plan'] = auth_data['plan']
                 session['expiry'] = auth_data['expiry']
+
+                # Update or create local user
+                from models import User, db
+                from datetime import datetime
+                local_user = User.query.filter_by(username=username).first()
+                
+                # If user doesn't exist locally, create it
+                if not local_user:
+                    local_user = User(
+                        username=username,
+                        email=auth_data.get('email', ''),  # You might need to fetch this from the backend
+                        date_of_birth=datetime.now(),  # You might need to fetch this from the backend
+                        country='',  # You might need to fetch this from the backend
+                        agree_terms=True,
+                        consent_reach=True
+                    )
+                    db.session.add(local_user)
+
+                # Update user's plan and expiry
+                local_user.plan = auth_data.get('plan')
+                try:
+                    local_user.expiry = datetime.strptime(auth_data.get('expiry', ''), '%Y-%m-%dT%H:%M:%S')
+                except (ValueError, TypeError):
+                    current_app.logger.error(f"Failed to parse expiry date: {auth_data.get('expiry')}")
+                
+                try:
+                    db.session.commit()
+                except Exception as e:
+                    current_app.logger.error(f"Failed to update local user: {str(e)}")
+                    db.session.rollback()
 
                 # if session plan is not == PLN_vuoxw1pugggfn6q and subscription_required is True redirect to https://paystack.shop/pay/hm17l603wi
                 if session['plan'] != 'PLN_vuoxw1pugggfn6q' and session['subscription_required']:

@@ -1,50 +1,44 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Account Trade - {{ account_id }}</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='order.css') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='general.css') }}">
-    <style>
-        .input-group {
-            margin-bottom: 20px;
-        }
-        .input-group label {
-            margin-right: 20px;
-            cursor: pointer;
-        }
-        #text-input, #image-input {
-            margin-top: 15px;
-        }
-        #image-input input[type="file"] {
-            padding: 10px;
-            border: 1px solid #cfd8dc;
-            border-radius: 6px;
-            width: 100%;
-            box-sizing: border-box;
-            background: #f7fafc;
-        }
-        #image-input input[type="file"]:hover {
-            background: #f0f4f8;
-        }
-    </style>
-    <script>
-        function toggleInput(type) {
-            document.getElementById('text-input').style.display = type === 'text' ? 'block' : 'none';
-            document.getElementById('image-input').style.display = type === 'image' ? 'block' : 'none';
-        }
-    </script>
-</head>
-<body>
-    <nav class="nav-bar">
-        <a href="{{ url_for('general.trade_profile') }}" class="nav-brand">SmartMarketBuddy</a>
-        <div class="nav-links">
-            <a href="{{ url_for('general.trade_profile') }}" class="nav-button">Trade Profile</a>
-            <a href="{{ url_for('general.link_account') }}" class="nav-button">Link Account</a>
-            <a href="{{ url_for('auth.logout') }}" class="nav-button">Logout</a>
-        </div>
-    </nav>
+{% extends "base.html" %}
+
+{% block title %}Account Trade - {{ account_id }}{% endblock %}
+
+{% block css %}
+{{ super() }}
+<link rel="stylesheet" href="{{ url_for('static', filename='order.css') }}">
+<style>
+    .input-group {
+        margin-bottom: 20px;
+    }
+    .input-group label {
+        margin-right: 20px;
+        cursor: pointer;
+    }
+    #text-input, #image-input {
+        margin-top: 15px;
+    }
+    #image-input input[type="file"] {
+        padding: 10px;
+        border: 1px solid #cfd8dc;
+        border-radius: 6px;
+        width: 100%;
+        box-sizing: border-box;
+        background: #f7fafc;
+    }
+    #image-input input[type="file"]:hover {
+        background: #f0f4f8;
+    }
+</style>
+{% endblock %}
+
+{% block head_scripts %}
+<script>
+    function toggleInput(type) {
+        document.getElementById('text-input').style.display = type === 'text' ? 'block' : 'none';
+        document.getElementById('image-input').style.display = type === 'image' ? 'block' : 'none';
+    }
+</script>
+{% endblock %}
+{% block content %}
     <!-- Flash messages -->
     {% with messages = get_flashed_messages(with_categories=true) %}
       {% if messages %}
@@ -78,6 +72,4 @@
     {% if error %}
     <p style="color: red;">{{ error }}</p>
     {% endif %}
-    
-</body>
-</html>
+{% endblock content %}

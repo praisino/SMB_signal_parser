@@ -199,11 +199,12 @@ def find_best_symbol(user_input, broker_map):
     return None
 
 # Usage in your signal parser:
-def parse_signal_with_llm(cleaned_signal, broker_map=None, test_mode=False, test_prices=None):
+def parse_signal_with_llm(cleaned_signal, user=None, broker_map=None, test_mode=False, test_prices=None):
     """Parse a cleaned signal and return structured trade data.
 
     Arguments:
     - cleaned_signal: preprocessed signal text (string)
+    - user: optional User model instance for tracking stats
     - broker_map: optional dict mapping canonical names to broker symbols (for tests)
     - test_mode: if True, avoid calling MT5 and use test_prices for market data
     - test_prices: optional dict of market prices keyed by broker symbol when test_mode=True
@@ -386,4 +387,9 @@ def parse_signal_with_llm(cleaned_signal, broker_map=None, test_mode=False, test
     if 'market_price' in data:
         del data['market_price']
 
+    # Update user stats if user is provided
+    if user:
+        user.signals_parsed += 1
+        # Will increment total_trades when order is actually placed
+        
     return data

@@ -1,0 +1,249 @@
+{% extends "base.html" %}
+
+{% block css %}
+{{ super() }}
+<style>
+    .container {
+        max-width: 1200px;
+        padding: 20px;
+    }
+    .profile-section, .stats-section, .feedback-section, .rewards-section {
+        background: #fff;
+        border-radius: 12px;
+        box-shadow: 0 2px 15px rgba(0,0,0,0.1);
+        margin-bottom: 30px;
+        padding: 25px;
+        transition: transform 0.2s;
+    }
+    .profile-section:hover, .stats-section:hover, .feedback-section:hover, .rewards-section:hover {
+        transform: translateY(-5px);
+    }
+    .section-title {
+        color: #2c3e50;
+        font-size: 1.5em;
+        font-weight: 600;
+        margin-bottom: 20px;
+        border-bottom: 2px solid #3498db;
+        padding-bottom: 10px;
+    }
+    .info-row {
+        display: flex;
+        margin-bottom: 15px;
+        align-items: center;
+    }
+    .info-label {
+        font-weight: 600;
+        min-width: 180px;
+        color: #34495e;
+    }
+    .info-value {
+        color: #2c3e50;
+    }
+    .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 20px;
+    }
+    .stat-card {
+        background: #f8f9fa;
+        padding: 15px;
+        border-radius: 8px;
+        text-align: center;
+    }
+    .stat-number {
+        font-size: 2em;
+        font-weight: 600;
+        color: #3498db;
+        margin: 10px 0;
+    }
+    .feedback-form textarea {
+        width: 100%;
+        padding: 10px;
+        border: 1px solid #ddd;
+        border-radius: 8px;
+        margin-bottom: 15px;
+        resize: vertical;
+    }
+    .withdraw-btn {
+        background: #27ae60;
+        color: white;
+        border: none;
+        padding: 10px 20px;
+        border-radius: 8px;
+        cursor: pointer;
+        transition: background 0.3s;
+    }
+    .withdraw-btn:hover {
+        background: #219a52;
+    }
+    .withdraw-btn:disabled {
+        background: #bdc3c7;
+        cursor: not-allowed;
+    }
+    .transaction-table {
+        width: 100%;
+        margin-top: 20px;
+        border-collapse: separate;
+        border-spacing: 0;
+        border-radius: 8px;
+        overflow: hidden;
+    }
+    .transaction-table th, .transaction-table td {
+        padding: 12px 15px;
+        text-align: left;
+        border-bottom: 1px solid #eee;
+    }
+    .transaction-table th {
+        background: #f8f9fa;
+        font-weight: 600;
+        color: #2c3e50;
+    }
+    .transaction-table tr:last-child td {
+        border-bottom: none;
+    }
+    .referral-id {
+        background: #f8f9fa;
+        padding: 10px;
+        border-radius: 6px;
+        font-family: monospace;
+        border: 1px dashed #ddd;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+    <!-- User Profile Section -->
+    <div class="profile-section">
+        <h2 class="section-title">User Profile</h2>
+        <div class="info-row">
+            <span class="info-label">Name:</span>
+            <span class="info-value">{{ user.username }}</span>
+        </div>
+        <div class="info-row">
+            <span class="info-label">Email Address:</span>
+            <span class="info-value">{{ user.email }}</span>
+        </div>
+        <div class="info-row">
+            <span class="info-label">Date Profile Created:</span>
+            <span class="info-value">{{ user.created_at.strftime('%Y-%m-%d') }}</span>
+        </div>
+        <div class="info-row">
+            <span class="info-label">Next Subscription Date:</span>
+            <span class="info-value">{{ next_subscription_date }}</span>
+        </div>
+    </div>
+
+    <!-- Stats Section -->
+    <div class="stats-section">
+        <h2 class="section-title">Stats</h2>
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-label">Signals Parsed</div>
+                <div class="stat-number">{{ stats.signals_parsed }}</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Total Trades</div>
+                <div class="stat-number">{{ stats.total_trades }}</div>
+            </div>
+        </div>
+        
+        <h3 class="section-title" style="font-size: 1.2em; margin-top: 20px;">SL Management Usage</h3>
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-label">Default</div>
+                <div class="stat-number">{{ stats.sl_mgmt.default }}</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Break Even Basic</div>
+                <div class="stat-number">{{ stats.sl_mgmt.break_even_basic }}</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Break Even Advanced</div>
+                <div class="stat-number">{{ stats.sl_mgmt.break_even_adv }}</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Feedback Section -->
+    <div class="feedback-section">
+        <h2 class="section-title">Provide Feedback</h2>
+        <form action="{{ url_for('general.user_profile') }}" method="post" class="feedback-form">
+            <textarea name="feedback" rows="4" placeholder="Share your thoughts with us..."></textarea>
+            <button type="submit" class="btn btn-primary">Submit Feedback</button>
+        </form>
+    </div>
+
+    <!-- Rewards Section -->
+    <div class="rewards-section">
+        <h2 class="section-title">Rewards (Powered by Paystack)</h2>
+        <div class="info-row">
+            <span class="info-label">Referral ID:</span>
+            <span class="info-value referral-id">{{ referral.id }}</span>
+        </div>
+        <div class="info-row">
+            <span class="info-label">Subscribed Referrals:</span>
+            <span class="info-value">{{ referral.subscribed_count }}</span>
+        </div>
+        <div class="info-row">
+            <span class="info-label">Available Reward:</span>
+            <span class="info-value">${{ "%.2f"|format(referral.reward) }}</span>
+        </div>
+        
+        <form action="{{ url_for('general.user_profile') }}" method="post">
+            <button type="submit" name="withdraw" class="withdraw-btn" {% if referral.reward <= 0 %}disabled{% endif %}>
+                Withdraw Rewards
+            </button>
+        </form>
+
+        <h3 class="section-title" style="font-size: 1.2em; margin-top: 20px;">Transaction History</h3>
+        {% if referral.transactions %}
+        <table class="transaction-table">
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Amount</th>
+                    <th>Status</th>
+                    <th>Reference</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for tx in referral.transactions %}
+                <tr>
+                    <td>{{ tx.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                    <td>${{ "%.2f"|format(tx.amount) }}</td>
+                    <td>{{ tx.status.capitalize() }}</td>
+                    <td><small>{{ tx.reference }}</small></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <p class="text-muted">No transactions yet.</p>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Add copy functionality for referral ID
+    const referralId = document.querySelector('.referral-id');
+    if (referralId) {
+        referralId.addEventListener('click', function() {
+            const text = this.innerText;
+            navigator.clipboard.writeText(text).then(() => {
+                const originalText = this.innerText;
+                this.innerText = 'Copied!';
+                setTimeout(() => {
+                    this.innerText = originalText;
+                }, 1000);
+            });
+        });
+        referralId.style.cursor = 'pointer';
+        referralId.title = 'Click to copy';
+    }
+});
+</script>
+{% endblock %}

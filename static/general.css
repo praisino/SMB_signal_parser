@@ -2,20 +2,37 @@
 .nav-bar {
     position: sticky;
     top: 0;
-    background-color: #343a40;
-    padding: 1rem;
+    background: linear-gradient(90deg, #1976d2 0%, #1565c0 100%);
+    padding: 0.8rem 2rem;
     display: flex;
     justify-content: space-between;
     align-items: center;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    box-shadow: 0 2px 12px rgba(0,0,0,0.15);
     z-index: 1000;
 }
 
 .nav-brand {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+    text-decoration: none;
+}
+
+.nav-brand a {
     color: #fff;
-    font-size: 1.3rem;
+    font-size: 1.4rem;
     font-weight: 600;
     text-decoration: none;
+}
+
+.nav-brand a:hover {
+    text-decoration: none;
+}
+
+.nav-logo {
+    height: 32px;
+    width: auto;
+    filter: brightness(0) invert(1);
 }
 
 .nav-links {
@@ -25,20 +42,23 @@
 }
 
 .nav-button {
-    background: transparent;
+    background: rgba(255,255,255,0.1);
     color: #fff;
     border: 1px solid rgba(255,255,255,0.2);
-    border-radius: 4px;
-    padding: 0.5rem 1rem;
-    font-size: 0.9rem;
+    border-radius: 6px;
+    padding: 0.6rem 1.2rem;
+    font-size: 0.95rem;
     font-weight: 500;
     cursor: pointer;
     transition: all 0.2s;
+    text-decoration: none;
 }
 
 .nav-button:hover {
-    background: rgba(255,255,255,0.1);
-    border-color: rgba(255,255,255,0.3);
+    background: rgba(255,255,255,0.2);
+    border-color: rgba(255,255,255,0.4);
+    transform: translateY(-1px);
+    text-decoration: none;
 }
 
 /* Inline modern styles for quick prototyping; move to general.css */

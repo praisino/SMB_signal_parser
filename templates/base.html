@@ -4,8 +4,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Smart Market Buddy</title>
-    <!-- Bootstrap CSS -->
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <!-- Favicon -->
+    <link rel="icon" type="image/ico" href="{{ url_for('static', filename='images/SMB_logo_transparent.ico') }}">
+
     <!-- Custom CSS -->
     {% block css %}
     <link rel="stylesheet" href="{{ url_for('static', filename='general.css') }}">
@@ -14,24 +16,33 @@
     {% block head_scripts %}{% endblock %}
 </head>
 <body>
+    <!-- Main Navigation -->
+    <nav class="nav-bar">
+        <div class="nav-brand">
+            <img src="{{ url_for('static', filename='images/SMB_logo_transparent.png') }}" alt="SMB Logo" class="nav-logo">
+            <a href="{{ url_for('general.trade_profile') }}">SmartMarketBuddy</a>
+        </div>
+        <div class="nav-links">
+            <a href="{{ url_for('general.trade_profile') }}" class="nav-button">Trade Profile</a>
+            <a href="{{ url_for('general.user_profile') }}" class="nav-button">User Profile</a>
+            <a href="{{ url_for('auth.logout') }}" class="nav-button">Logout</a>
+        </div>
+    </nav>
 
-    <div>
-        <!-- {% with messages = get_flashed_messages(with_categories=true) %}
-            {% if messages %}
-                {% for category, message in messages %}
-                    <div class="alert alert-{{ category if category != 'message' else 'info' }} alert-dismissible fade show">
-                        {{ message }}
-                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-                    </div>
-                {% endfor %}
-            {% endif %}
-        {% endwith %} -->
+    <!-- Flash Messages -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <div class="flash flash-{{ category if category != 'message' else 'info' }}">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
 
-        {% block content %}{% endblock %}
-    </div>
+    <!-- Main Content -->
+    {% block content %}{% endblock %}
 
-    <!-- Bootstrap JS Bundle with Popper -->
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     {% block scripts %}{% endblock %}
 </body>
 </html>
