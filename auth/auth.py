@@ -21,7 +21,8 @@ def signup():
     if request.method == 'POST':
         username = request.form['username']
         email = request.form['email']
-        referral_id = request.form.get('referral_id', '')  # Optional referral ID
+        source = request.form.get('source', '')
+        referral_id = request.form.get('referral_id', '') if source == 'referral' else ''
         date_of_birth = request.form['date_of_birth']
         country = request.form['country']
         agree_terms = 'agree_terms' in request.form

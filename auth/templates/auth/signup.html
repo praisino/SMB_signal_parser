@@ -3,11 +3,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Signup</title>
+    <title>Join Smart Market Buddy</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='auth.css') }}">
 </head>
 <body>
-            <!-- Flash messages -->
     {% with messages = get_flashed_messages(with_categories=true) %}
       {% if messages %}
         <div id="flash-messages">
@@ -17,27 +16,56 @@
         </div>
       {% endif %}
     {% endwith %}
-    <div class="container">
-        <h2>Create Your Account</h2>
-        <form method="POST" autocomplete="off">
-            <label for="username">Username (Case Sensitive)</label>
-            <input type="text" id="username" name="username" required autocomplete="username">
 
-            <label for="email">Email Address</label>
-            <input type="email" id="email" name="email" required autocomplete="email">
+    <div class="auth-container">
+        <div class="auth-card">
+            <div class="auth-header">
+                <img src="{{ url_for('static', filename='images/SMB_logo_transparent.png') }}" alt="Smart Market Buddy" class="auth-logo">
+                <h2>Create Your Account</h2>
+                <p class="auth-subtitle">Join our community of smart traders</p>
+            </div>
 
-            <label for="referral_id">Referral ID (Optional)</label>
-            <input type="text" id="referral_id" name="referral_id" placeholder="Enter referrer's ID if you have one">
+            <form method="POST" autocomplete="off" class="auth-form">
+                <div class="form-group">
+                    <label for="username">Username</label>
+                    <input type="text" id="username" name="username" required autocomplete="username" placeholder="Choose a unique username">
+                    <span class="input-hint">Case sensitive</span>
+                </div>
 
-            <label for="date_of_birth">Date of Birth</label>
-            <input type="date" id="date_of_birth" name="date_of_birth" required>
+                <div class="form-group">
+                    <label for="email">Email Address</label>
+                    <input type="email" id="email" name="email" required autocomplete="email" placeholder="Enter your email">
+                </div>
 
-            <label for="country">Country</label>
-            <select id="country" name="country" required>
-                <option value="">Select a country</option>
-                <option value="AF">Afghanistan</option>
-                <option value="AL">Albania</option>
-                <option value="DZ">Algeria</option>
+                <div class="form-group">
+                    <label for="source">How did you hear about us?</label>
+                    <select id="source" name="source" required onchange="toggleReferralField()">
+                        <option value="">Select an option</option>
+                        <option value="facebook">Facebook</option>
+                        <option value="instagram">Instagram</option>
+                        <option value="referral">Referral</option>
+                    </select>
+                </div>
+
+                <div class="form-group" id="referral-group" style="display: none;">
+                    <label for="referral_id">Referral Code</label>
+                    <input type="text" id="referral_id" name="referral_id" placeholder="Enter your referral code">
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group half">
+                        <label for="date_of_birth">Date of Birth</label>
+                        <input type="date" id="date_of_birth" name="date_of_birth" required>
+                    </div>
+
+                    <div class="form-group half">
+                        <label for="country">Country</label>
+                        <select id="country" name="country" required>
+                            <option value="">Select a country</option>
+                            {% include 'auth/country_options.html' %}
+                        </select>
+                    </div>
+                </div>
                 <option value="AD">Andorra</option>
                 <option value="AO">Angola</option>
                 <option value="AG">Antigua and Barbuda</option>
@@ -231,21 +259,47 @@
                 <option value="ZW">Zimbabwe</option>
             </select>
 
-            <div style="text-align:left; margin: 10px 0 0 0;">
-                <input type="checkbox" id="agree_terms" name="agree_terms" required>
-                <label for="agree_terms" style="display:inline;">I agree to the Terms and Conditions</label>
-            </div>
-            <div style="text-align:left; margin: 4px 0 12px 0;">
-                <input type="checkbox" id="consent_reach" name="consent_reach">
-                <label for="consent_reach" style="display:inline;">I consent to being contacted</label>
-            </div>
+                <div class="form-group">
+                    <label for="password">Password</label>
+                    <input type="password" id="password" name="password" required autocomplete="new-password" placeholder="Create a strong password">
+                </div>
 
-            <label for="password">Password</label>
-            <input type="password" id="password" name="password" required autocomplete="new-password">
+                <div class="consent-group">
+                    <div class="checkbox-wrapper">
+                        <input type="checkbox" id="agree_terms" name="agree_terms" required>
+                        <label for="agree_terms">I agree to the <a href="#" class="inline-link">Terms and Conditions</a></label>
+                    </div>
+                    
+                    <div class="checkbox-wrapper">
+                        <input type="checkbox" id="consent_reach" name="consent_reach">
+                        <label for="consent_reach">Keep me updated with trading tips and market insights</label>
+                    </div>
+                </div>
 
-            <button type="submit">Sign Up</button>
-        </form>
-        <p style="margin-top:18px;">Already have an account? <a href="{{ url_for('auth.login') }}">Login here</a></p>
+                <button type="submit" class="auth-button">Create Account</button>
+
+                <p class="auth-footer">
+                    Already have an account? <a href="{{ url_for('auth.login') }}" class="inline-link">Log in</a>
+                </p>
+            </form>
+        </div>
     </div>
+
+    <script>
+        function toggleReferralField() {
+            const sourceSelect = document.getElementById('source');
+            const referralGroup = document.getElementById('referral-group');
+            const referralInput = document.getElementById('referral_id');
+
+            if (sourceSelect.value === 'referral') {
+                referralGroup.style.display = 'block';
+                referralInput.required = true;
+            } else {
+                referralGroup.style.display = 'none';
+                referralInput.required = false;
+                referralInput.value = ''; // Clear the input when hidden
+            }
+        }
+    </script>
 </body>
 </html>

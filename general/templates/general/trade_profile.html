@@ -123,7 +123,18 @@
                     </tr>
                 </thead>
                 <tbody id="trade-history">
-                    <!-- Real-time data will populate here -->
+                    {% if trade_history %}
+                        {% for trade in trade_history[:10] %}
+                            <tr>
+                                <td>{{ trade.symbol }}</td>
+                                <td>{{ trade.order_type }}</td>
+                                <td>{{ trade.volume }}</td>
+                                <td class="{{ 'profit-positive' if trade.profit >= 0 else 'profit-negative' }}">{{ trade.profit }}</td>
+                                <td>{{ trade.price }}</td>
+                                <td>{{ trade.time }}</td>
+                            </tr>
+                        {% endfor %}
+                    {% endif %}
                 </tbody>
             </table>
             <a href="{{ url_for('general.full_history') }}" class="button" style="margin-top:1rem;">View All History</a>
@@ -334,39 +345,83 @@
         let lastHistoryData = null;
 
         function updateTradeHistory(data) {
-            if (!data.trade_history) return;
+            if (!data.trade_history || !Array.isArray(data.trade_history)) {
+                console.log('Invalid trade history data:', data.trade_history);
+                return;
+            }
             
             // Check if history data changed
             const newHistoryData = JSON.stringify(data.trade_history);
-            if (newHistoryData === lastHistoryData) return;
+            if (newHistoryData === lastHistoryData) {
+                console.log('Trade history unchanged');
+                return;
+            }
+            
+            console.log('Updating trade history with', data.trade_history.length, 'trades');
             lastHistoryData = newHistoryData;
             
             requestAnimationFrame(() => {
-                const fragment = document.createDocumentFragment();
-                const history = data.trade_history.slice(-10).reverse();
-                
-                history.forEach((trade) => {
-                    const row = document.createElement('tr');
-                    row.innerHTML = `
-                        <td>${trade.symbol}</td>
-                        <td>${trade.order_type || ''}</td>
-                        <td>${trade.volume}</td>
-                        <td class="${profitClass(trade.profit)}">${trade.profit}</td>
-                        <td>${trade.price}</td>
-                        <td>${trade.time}</td>
-                    `;
-                    fragment.appendChild(row);
-                });
-                
-                tradeHistoryTable.innerHTML = '';
-                tradeHistoryTable.appendChild(fragment);
+                try {
+                    const fragment = document.createDocumentFragment();
+                    const history = data.trade_history.slice(0, 10); // Get most recent 10 trades
+                    
+                    history.forEach((trade) => {
+                        const row = document.createElement('tr');
+                        
+                        // Format profit number
+                        const profit = typeof trade.profit === 'number' 
+                            ? trade.profit.toFixed(2) 
+                            : (Number(trade.profit) || 0).toFixed(2);
+                            
+                        // Format volume number    
+                        const volume = typeof trade.volume === 'number'
+                            ? trade.volume.toFixed(2)
+                            : (Number(trade.volume) || 0).toFixed(2);
+                            
+                        row.innerHTML = `
+                            <td>${trade.symbol || 'N/A'}</td>
+                            <td>${trade.order_type || 'N/A'}</td>
+                            <td>${volume}</td>
+                            <td class="${profitClass(profit)}">${profit}</td>
+                            <td>${trade.price || 'N/A'}</td>
+                            <td>${trade.time || 'N/A'}</td>
+                        `;
+                        fragment.appendChild(row);
+                    });
+                    
+                    // Only update if we have new data
+                    if (history.length > 0) {
+                        console.log('Replacing trade history table content');
+                        tradeHistoryTable.innerHTML = '';
+                        tradeHistoryTable.appendChild(fragment);
+                    } else {
+                        console.log('No trades to display in history');
+                    }
+                } catch (error) {
+                    console.error('Error updating trade history:', error);
+                }
             });
         }
         
         // Update all data in a single account_info handler
         socket.on('account_info', (data) => {
-            if (data.open_trades) updateOpenTrades(data.open_trades);
-            if (data.trade_history) updateTradeHistory(data);
+            console.log('Received account_info update:', {
+                hasOpenTrades: !!data.open_trades,
+                hasHistory: !!data.trade_history,
+                historyLength: data.trade_history ? data.trade_history.length : 0
+            });
+
+            if (data.open_trades) {
+                console.log('Updating open trades:', data.open_trades.length);
+                updateOpenTrades(data.open_trades);
+            }
+            
+            if (data.trade_history && data.trade_history.length > 0) {
+                console.log('Updating trade history:', data.trade_history.length);
+                updateTradeHistory(data);
+            } else {
+                console.log('No trade history in update');
+            }
         });
 
     // Helper: Conditional class for profit

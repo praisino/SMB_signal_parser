@@ -149,14 +149,16 @@ def trade_profile():
     current_time = datetime.now(pytz.timezone(user_timezone))
 
     try:
+        # Get account details
         account_details = get_account_details()
-        print(account_details)
+        
+        # Get initial trade history (will be updated by websocket)
+        trade_history = fetch_trade_history(10)  # Get last 10 trades for initial display
         
     except Exception as e:
         flash(f"Error retrieving account information: {e}", "danger")
         account_details = []
-    
-
+        trade_history = []
 
     return render_template(
         'general/trade_profile.html',
@@ -164,6 +166,7 @@ def trade_profile():
         current_time=current_time,
         account_details=account_details,
         timezone=user_timezone,
+        trade_history=trade_history,  # Pass initial trade history
     )
 
 
@@ -180,49 +183,77 @@ def account_info(app):
         while True:
             try:
                 new_data = {}
+                # Get account details
                 try:
                     new_data['account_details'] = get_account_details()
+                    # logging.debug("Got account details")
                 except Exception as e:
                     logging.info(f"Failed to get account details: {e}")
                     new_data['account_details'] = None
+
+                # Get open trades
                 try:
                     new_data['open_trades'] = fetch_open_trades()
+                    # logging.debug(f"Got {len(new_data['open_trades'] or [])} open trades")
                 except Exception as e:
-                    logging.debug(f"No open trades available (transient): {e}")
+                    logging.debug(f"No open trades available: {e}")
                     new_data['open_trades'] = None
+
+                # Get pending orders
                 try:
                     new_data['pending_orders'] = fetch_pending_orders()
+                    # logging.debug(f"Got {len(new_data['pending_orders'] or [])} pending orders")
                 except Exception as e:
-                    logging.debug(f"No pending orders available (transient): {e}")
+                    logging.debug(f"No pending orders available: {e}")
                     new_data['pending_orders'] = None
+
+                # Get trade history - increase to 10 trades
                 try:
-                    new_data['trade_history'] = fetch_trade_history(5)
+                    new_data['trade_history'] = fetch_trade_history(10)
+                    history_count = len(new_data['trade_history'] or [])
+                    # logging.debug(f"Got {history_count} historical trades")
+                    if history_count == 0:
+                        logging.debug("No trade history found")
                 except Exception as e:
-                    logging.debug(f"No trade history available (transient): {e}")
+                    logging.error(f"Error fetching trade history: {e}")
+                    logging.error(traceback.format_exc())
                     new_data['trade_history'] = None
+
+                # Get market prices
                 try:
                     with MARKET_PRICE_LOCK:
                         new_data['market_prices'] = dict(MARKET_PRICE_CACHE)
                 except Exception as e:
                     logging.debug(f"Failed to collect market prices: {e}")
                     new_data['market_prices'] = None
+
+                # Apply SL manager
                 try:
                     from general.sl_manager import check_and_update_group_sl
                     check_and_update_group_sl(new_data['open_trades'])
                 except Exception as e:
                     logging.info(f"SL manager not applied: {e}")
-                try:
-                    mp_count = len(new_data.get('market_prices', {}) or {})
-                except Exception:
-                    mp_count = 0
-                # logging.debug(f"Emitting account_info; keys={list(new_data.keys())}; market_prices_count={mp_count}")
-                socketio.emit('account_info', new_data, namespace='/account_info')
-                for k, v in new_data.items():
-                    if v is not None:
-                        last_data[k] = v
+
+                # # Log data before emission
+                # try:
+                #     mp_count = len(new_data.get('market_prices', {}) or {})
+                #     logging.debug(f"Emitting data - Keys: {list(new_data.keys())}, History: {bool(new_data.get('trade_history'))}")
+                # except Exception:
+                #     pass
+
+                # Only emit if we have some valid data
+                if any(v is not None for v in new_data.values()):
+                    socketio.emit('account_info', new_data, namespace='/account_info')
+                    
+                    # Update last_data for changed values
+                    for k, v in new_data.items():
+                        if v is not None:
+                            last_data[k] = v
+
                 time.sleep(1)  # Poll every second
             except Exception as e:
                 logging.error(f"Error in account_info thread: {e}")
+                logging.error(traceback.format_exc())
 
 @socketio.on('connect', namespace='/account_info')
 def on_connect():
@@ -621,51 +652,100 @@ def close_trade():
     return redirect(url_for('general.trade_profile'))
 def fetch_trade_history(n=50):
     try:
-        initialize_mt5()
-        history = mt5.history_deals_get(datetime.now() - timedelta(days=30), datetime.now())
+        # Initialize MT5 and verify connection
+        if not mt5.initialize():
+            logging.error("Failed to initialize MT5")
+            raise RuntimeError("MT5 initialization failed") 
+            
+        # Get history for last 30 days
+        from_date = datetime.now() - timedelta(days=30)
+        to_date = datetime.now()
+        
+        # First try to get history deals
+        history = mt5.history_deals_get(from_date, to_date)
+        if history is None:
+            logging.error("Failed to get history deals")
+            raise RuntimeError("Error retrieving trade history")
+            
         trades = []
         mt5_order_types = {
-            "0": "BUY",
-            "1": "SELL",
-            "2": "BUY_LIMIT",
-            "3": "SELL_LIMIT",
-            "4": "BUY_STOP",
-            "5": "SELL_STOP",
-            "6": "BUY_STOP_LIMIT",
-            "7": "SELL_STOP_LIMIT",
+            str(mt5.ORDER_TYPE_BUY): "BUY", 
+            str(mt5.ORDER_TYPE_SELL): "SELL",
+            str(mt5.ORDER_TYPE_BUY_LIMIT): "BUY_LIMIT",
+            str(mt5.ORDER_TYPE_SELL_LIMIT): "SELL_LIMIT", 
+            str(mt5.ORDER_TYPE_BUY_STOP): "BUY_STOP",
+            str(mt5.ORDER_TYPE_SELL_STOP): "SELL_STOP"
         }
+
         if history:
+            # Process latest n deals
             for deal in history[-n:]:
-                if deal.entry != 0:
-                    trades.append({
+                # Only include exit deals (entry=1 means close position)
+                if deal.entry == 1:  
+                    # Get symbol info for digits precision
+                    symbol_info = mt5.symbol_info(deal.symbol)
+                    digits = symbol_info.digits if symbol_info else 5
+                    
+                    # Basic trade info that's always available
+                    trade_info = {
                         "id": deal.ticket,
                         "symbol": deal.symbol,
                         "order_type": mt5_order_types.get(str(deal.type), "UNKNOWN"),
                         "volume": deal.volume,
                         "profit": round(deal.profit, 2),
-                        "price": deal.price,
-                        "current_price": None,  # Not applicable for historical deals
-                        "stop_loss": getattr(deal, "sl", None),
-                        "take_profit": getattr(deal, "tp", None),
+                        "price": round(deal.price, digits),
                         "time": datetime.fromtimestamp(deal.time).strftime('%Y-%m-%d %H:%M:%S'),
-                        "comment": deal.comment,
+                        "comment": deal.comment or ""
+                    }
+
+                    # Add these to match template but they aren't available in history
+                    trade_info.update({
+                        "current_price": None,  # Not applicable for historical deals
+                        "stop_loss": None,      # Not available in history
+                        "take_profit": None     # Not available in history 
                     })
+
+                    trades.append(trade_info)
+
+        # Return trades in reverse chronological order
         return trades[::-1]
 
     except Exception as e:
         logging.error(f"Error fetching trade history: {e}")
+        logging.error(traceback.format_exc())
         raise
+
     finally:
         mt5.shutdown()
 
 @general_bp.route('/full_history')
 def full_history():
+    if 'user' not in session:
+        return redirect(url_for('auth.login'))
+        
     try:
+        # Try to get trade history
         trade_history = fetch_trade_history(200)  # Show more trades
-    except Exception as e:
-        flash(f"Error fetching trade history: {e}", "danger")
+        
+        if not trade_history:
+            flash("No trade history found for the last 30 days", "info")
+            trade_history = []
+            
+    except RuntimeError as e:
+        # Handle expected errors (like MT5 connection issues)
+        flash(f"Could not connect to MetaTrader 5: {str(e)}", "warning")
         trade_history = []
-    return render_template('general/full_history.html', trade_history=trade_history)
+        
+    except Exception as e:
+        # Handle unexpected errors
+        logging.error(f"Error in full_history route: {e}")
+        logging.error(traceback.format_exc())
+        flash("An unexpected error occurred while fetching trade history", "danger")
+        trade_history = []
+
+    return render_template('general/full_history.html', 
+                         trade_history=trade_history,
+                         username=session['user'].capitalize())
 
 @general_bp.route('/close_all_pending', methods=['POST'])
 def close_all_pending():

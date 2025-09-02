@@ -1,19 +1,72 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <title>Full Trade History</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='general.css') }}">
-</head>
-<body>
-    <nav class="nav-bar">
-        <a href="{{ url_for('general.trade_profile') }}" class="nav-brand">SmartMarketBuddy</a>
-        <div class="nav-links">
-            <a href="{{ url_for('general.trade_profile') }}" class="nav-button">Trade Profile</a>
-            <a href="{{ url_for('general.link_account') }}" class="nav-button">Link Account</a>
-            <a href="{{ url_for('auth.logout') }}" class="nav-button">Logout</a>
-        </div>
-    </nav>
+{% extends "base.html" %}
+
+{% block title %}Full Trade History{% endblock %}
+
+{% block css %}
+{{ super() }}
+<style>
+    main {
+        padding: 20px;
+    }
+    
+    header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 20px;
+    }
+    
+    header h1 {
+        margin: 0;
+    }
+    
+    .button {
+        background-color: #007bff;
+        color: white;
+        padding: 10px 20px;
+        text-decoration: none;
+        border-radius: 5px;
+    }
+    
+    .button:hover {
+        background-color: #0056b3;
+    }
+    
+    table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 20px;
+        background: white;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+    }
+    
+    th, td {
+        padding: 12px;
+        text-align: left;
+        border-bottom: 1px solid #ddd;
+    }
+    
+    th {
+        background-color: #f8f9fa;
+        font-weight: 600;
+    }
+    
+    tr:hover {
+        background-color: #f5f5f5;
+    }
+    
+    .profit-positive {
+        color: #28a745;
+        font-weight: 500;
+    }
+    
+    .profit-negative {
+        color: #dc3545;
+        font-weight: 500;
+    }
+</style>
+{% endblock css %}
+{% block content %}
     <header>
         <h1>All Trade History</h1>
         <a href="{{ url_for('general.trade_profile') }}" class="button">Back to Profile</a>
@@ -48,5 +101,4 @@
             </tbody>
         </table>
     </main>
-</body>
-</html>
+{% endblock %}
