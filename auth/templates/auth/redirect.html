@@ -1,9 +1,11 @@
-{% extends "base.html" %}
-
-{% block css %}
-{{ super() }}
-<link rel="stylesheet" href="{{ url_for('static', filename='auth.css') }}">
-<style>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Redirecting - SmartMarketBuddy</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='auth.css') }}">
+    <style>
     /* Additional styles specific to redirect page */
     .loading-circle {
         width: 80px;
@@ -38,18 +40,26 @@
 </style>
 {% endblock %}
 
-{% block content %}
-<div class="container">
-    <div class="message-box">
-        <h4>Welcome!</h4>
-        <p>{{ message }}</p>
-        <div class="loading-circle"></div>
-        <p class="countdown">
-            Redirecting in <span id="countdown">10</span> seconds
-        </p>
-        <p class="redirect-link">
-            Not redirected? <a href="{{ redirect_url }}">Click here</a>
-        </p>
+</style>
+</head>
+<body>
+<div class="auth-container">
+    <div class="auth-card">
+        <div class="auth-header">
+            <img src="{{ url_for('static', filename='images/SMB_logo_transparent.png') }}" alt="Smart Market Buddy" class="auth-logo">
+            <h2>Welcome!</h2>
+        </div>
+
+        <div class="auth-content">
+            <p class="message-text">{{ message }}</p>
+            <div class="loading-circle"></div>
+            <p class="countdown">
+                Redirecting in <span id="countdown">10</span> seconds
+            </p>
+            <p class="redirect-link">
+                Not redirected? <a href="{{ redirect_url }}" class="btn btn-secondary">Click here</a>
+            </p>
+        </div>
     </div>
 </div>
 
@@ -91,4 +101,5 @@
         }
     });
 </script>
-{% endblock %}
+</body>
+</html>

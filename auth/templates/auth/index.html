@@ -3,23 +3,169 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Welcome</title>
+    <title>SmartMarketBuddy - Your AI Trading Assistant</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='auth.css') }}">
+    <style>
+        .welcome-container {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem;
+            background: linear-gradient(135deg, var(--primary-color-light) 0%, var(--primary-color) 100%);
+        }
+        
+        .welcome-card {
+            max-width: 1000px;
+            width: 100%;
+            position: relative;
+            border-radius: 24px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+
+        .welcome-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: url("{{ url_for('static', filename='images/banner.png') }}") no-repeat center center;
+            background-size: cover;
+            opacity: 0.4;
+            z-index: 0;
+        }
+
+        .welcome-content {
+            position: relative;
+            z-index: 1;
+            background: rgba(255, 255, 255, 0.95);
+        }
+
+        .welcome-content {
+            gap: 2rem;
+            padding: 3rem;
+        }
+
+        @media (max-width: 768px) {
+            .welcome-content {
+                padding: 2rem;
+            }
+        }
+
+        .welcome-left {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            gap: 2rem;
+        }
+
+        .welcome-logo {
+            width: 180px;
+            margin-bottom: 1rem;
+        }
+
+        .welcome-title {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: var(--primary-color);
+            margin: 0;
+            line-height: 1.2;
+        }
+
+        .welcome-subtitle {
+            font-size: 1.25rem;
+            color: var(--text-color);
+            margin: 1rem 0;
+            line-height: 1.6;
+        }
+
+        .features-list {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            margin: 1rem 0;
+        }
+
+        .feature-item {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            font-size: 1.1rem;
+            color: var(--text-color);
+        }
+
+        .feature-item::before {
+            content: '✓';
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 24px;
+            height: 24px;
+            background: var(--primary-color);
+            color: white;
+            border-radius: 50%;
+            font-size: 0.9rem;
+        }
+
+        .welcome-cta {
+            margin-top: 2rem;
+            display: flex;
+            gap: 1rem;
+        }
+
+        .welcome-right {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem;
+        }
+
+        .welcome-image {
+            width: 100%;
+            max-width: 400px;
+            height: auto;
+        }
+    </style>
 </head>
 <body>
-            <!-- Flash messages -->
     {% with messages = get_flashed_messages(with_categories=true) %}
-      {% if messages %}
-        <div id="flash-messages">
-          {% for category, message in messages %}
-            <div class="flash flash-{{ category }}">{{ message }}</div>
-          {% endfor %}
-        </div>
-      {% endif %}
+        {% if messages %}
+            <div class="flash-messages-container">
+                {% for category, message in messages %}
+                    <div class="flash flash-{{ category }}">{{ message }}</div>
+                {% endfor %}
+            </div>
+        {% endif %}
     {% endwith %}
-    <div class="container">
-        <h2>SmartMarketBuddy welcomes you</h2>
-        <p><a href="{{ url_for('auth.login') }}">Login</a> or <a href="{{ url_for('auth.signup') }}">Signup</a></p>
+
+    <div class="welcome-container">
+        <div class="welcome-card">
+                <div class="welcome-content">
+                    <img src="{{ url_for('static', filename='images/SMB_logo_transparent.png') }}" alt="SmartMarketBuddy" class="welcome-logo">
+                    <div>
+                        <h1 class="welcome-title">Trade Smarter, Not Harder</h1>
+                        <p class="welcome-subtitle">Transform minutes of manual trade entry into seconds with SmartMarketBuddy - your intelligent trading assistant that automates signal processing and trade management.</p>
+                    </div>
+                    
+                    <div class="features-list">
+                        <div class="feature-item">Intelligent Signal Parsing from Text & Images</div>
+                        <div class="feature-item">Enter Multiple Trades in Seconds (3+ Minutes Faster)</div>
+                        <div class="feature-item">Smart Stop-Loss Management System</div>
+                        <div class="feature-item">Advanced Symbol Recognition (100+ Trading Pairs)</div>
+                        <div class="feature-item">Real-time Market Price Validation</div>
+                        <div class="feature-item">Automated Order Type Detection</div>
+                        <div class="feature-item">More Trading Tools Coming Soon!</div>
+                    </div>
+
+                    <div class="welcome-cta">
+                        <a href="{{ url_for('auth.signup') }}" class="btn btn-primary">Get Started</a>
+                        <a href="{{ url_for('auth.login') }}" class="btn btn-outline">Sign In</a>
+                    </div>
+                </div>
+            </div>
+        </div>
     </div>
 </body>
 </html>

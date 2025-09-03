@@ -111,6 +111,11 @@ body {
     font-size: 16px;
 }
 
+.auth-content {
+    text-align: center;
+    margin-bottom: 24px;
+}
+
 .auth-form {
     display: flex;
     flex-direction: column;
