@@ -2,12 +2,8 @@ from flask import render_template, session, redirect, url_for, request, jsonify,
 from datetime import datetime, timedelta
 import json
 import pytz
-import requests
 from general import general_bp
 from models import db, User, Transaction, Feedback
-
-# Backend API URL
-BACKEND_URL = "http://52.56.168.219:8000"
 from general.utils import initialize_mt5, get_account_details, fetch_open_trades, fetch_pending_orders, place_trade, modify_order, add_group_order, get_group_order, get_group_order_count, manage_live_trades
 from general.signal_parser import parse_signal_with_llm, clean_signals
 from general.ocr_utils import extract_text_from_image
@@ -63,25 +59,23 @@ def user_profile():
     if 'user' not in session:
         return redirect(url_for('auth.login'))
 
-    # Get user info from backend
-    headers = {'Authorization': f'Bearer {session.get("access_token")}'}
-    try:
-        # Get user profile from backend
-        response = requests.get(f"{BACKEND_URL}/users/me", headers=headers)
-        if response.status_code != 200:
-            flash("Failed to fetch user data from backend.", "error")
-            return redirect(url_for('auth.login'))
-
-        user_data = response.json()
-        # Get local user for database operations
-        user = User.query.filter_by(username=session['user']).first()
-        if not user:
-            flash("User not found in local database.", "error")
-            return redirect(url_for('auth.login'))
-
-    except requests.RequestException:
-        flash("Failed to connect to backend service.", "error")
+    # Get local user for database operations
+    user = User.query.filter_by(username=session['user']).first()
+    if not user:
+        flash("User not found in local database.", "error")
         return redirect(url_for('auth.login'))
+        
+    # Get user data from session
+    user_data = {
+        'username': session['user'],
+        'referral_id': session.get('referral_id'),
+        'referral_count': session.get('referral_count', 0),
+        'referral_earnings': session.get('referral_earnings', 0),
+        'expiry': session.get('expiry'),
+        'plan': session.get('plan'),
+        'signals_parsed': session.get('signals_parsed', 0),
+        'is_active': session.get('is_active', False)
+    }
 
     if request.method == 'POST':
         # Handle feedback submission
@@ -105,22 +99,10 @@ def user_profile():
                 reference=f'WD-{user.id}-{datetime.now().strftime("%Y%m%d%H%M%S")}'
             )
             db.session.add(transaction)
-            # Reset earnings after withdrawal request
-            try:
-                # Call backend to update referral earnings
-                reset_response = requests.post(
-                    f"{BACKEND_URL}/reset_referral_earnings",
-                    headers=headers
-                )
-                if reset_response.status_code == 200:
-                    db.session.commit()
-                    flash("Withdrawal request submitted successfully!", "success")
-                else:
-                    db.session.rollback()
-                    flash("Failed to process withdrawal request.", "error")
-            except requests.RequestException:
-                db.session.rollback()
-                flash("Failed to process withdrawal request.", "error")
+            # Update session data
+            session['referral_earnings'] = 0  # Reset earnings after withdrawal
+            db.session.commit()
+            flash("Withdrawal request submitted successfully!", "success")
 
     # Get recent transactions for referrals
     transactions = Transaction.query.filter_by(user_id=user.id).order_by(Transaction.created_at.desc()).limit(10).all()
