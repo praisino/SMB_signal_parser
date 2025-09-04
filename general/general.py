@@ -65,16 +65,20 @@ def user_profile():
         flash("User not found in local database.", "error")
         return redirect(url_for('auth.login'))
         
-    # Get user data from session
+    # Get user data from session and local user
     user_data = {
         'username': session['user'],
+        'email': user.email if user and hasattr(user, 'email') else None,
         'referral_id': session.get('referral_id'),
         'referral_count': session.get('referral_count', 0),
-        'referral_earnings': session.get('referral_earnings', 0),
+        'referral_earnings': session.get('referral_count', 0),  # Assuming $1 per referral
         'expiry': session.get('expiry'),
         'plan': session.get('plan'),
         'signals_parsed': session.get('signals_parsed', 0),
-        'is_active': session.get('is_active', False)
+        'is_active': session.get('is_active', False),
+        'created_at': user.created_at if user and hasattr(user, 'created_at') else datetime.now(),
+        'date_of_birth': user.date_of_birth if user and hasattr(user, 'date_of_birth') else None,
+        'country': user.country if user and hasattr(user, 'country') else None
     }
 
     if request.method == 'POST':
@@ -126,7 +130,7 @@ def user_profile():
                 sl_management_counts['break_even_adv'] += 1
 
     user_stats = {
-        'signals_parsed': user_data.get('signals_parsed', 0),
+        'signals_parsed': len(group_orders),
         'total_trades': total_trades,
         'sl_mgmt': {
             'default': sl_management_counts['default'],

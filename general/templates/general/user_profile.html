@@ -122,11 +122,11 @@
         </div>
         <div class="info-row">
             <span class="info-label">Email Address:</span>
-            <span class="info-value">{{ user.email }}</span>
+            <span class="info-value">{{ user.get('email', 'Not provided') }}</span>
         </div>
         <div class="info-row">
             <span class="info-label">Date Profile Created:</span>
-            <span class="info-value">{{ user.created_at.strftime('%Y-%m-%d') }}</span>
+            <span class="info-value">{{ user.created_at.strftime('%Y-%m-%d') if user.created_at else 'Not available' }}</span>
         </div>
         <div class="info-row">
             <span class="info-label">Next Subscription Date:</span>
