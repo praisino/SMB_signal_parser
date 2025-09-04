@@ -6,41 +6,38 @@
     <title>Redirecting - SmartMarketBuddy</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='auth.css') }}">
     <style>
-    /* Additional styles specific to redirect page */
-    .loading-circle {
-        width: 80px;
-        height: 80px;
-        margin: 20px auto;
-        border: 4px solid #e3f2fd;
-        border-top: 4px solid #1976d2;
-        border-radius: 50%;
-        animation: spin 1s linear infinite;
-    }
+        /* Additional styles specific to redirect page */
+        .loading-circle {
+            width: 80px;
+            height: 80px;
+            margin: 20px auto;
+            border: 4px solid #e3f2fd;
+            border-top: 4px solid #1976d2;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
 
-    @keyframes spin {
-        0% { transform: rotate(0deg); }
-        100% { transform: rotate(360deg); }
-    }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
 
-    .countdown span {
-        color: #1565c0;
-        font-weight: 700;
-        font-size: 1.4rem;
-        margin: 0 5px;
-    }
+        .countdown span {
+            color: #1565c0;
+            font-weight: 700;
+            font-size: 1.4rem;
+            margin: 0 5px;
+        }
 
-    .countdown {
-        padding: 15px 25px;
-        background: #e3f2fd;
-        border-radius: 12px;
-        display: inline-block;
-        margin: 10px 0;
-        box-shadow: 0 2px 8px rgba(25, 118, 210, 0.1);
-    }
-</style>
-{% endblock %}
-
-</style>
+        .countdown {
+            padding: 15px 25px;
+            background: #e3f2fd;
+            border-radius: 12px;
+            display: inline-block;
+            margin: 10px 0;
+            box-shadow: 0 2px 8px rgba(25, 118, 210, 0.1);
+        }
+    </style>
 </head>
 <body>
 <div class="auth-container">

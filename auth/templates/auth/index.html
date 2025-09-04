@@ -11,7 +11,7 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            padding: 2rem;
+            padding-bottom: 3rem;
             background: linear-gradient(135deg, var(--primary-color-light) 0%, var(--primary-color) 100%);
         }
         
@@ -24,34 +24,26 @@
             overflow: hidden;
         }
 
-        .welcome-card::before {
+        .welcome-content::before {
             content: '';
             position: absolute;
             top: 0;
             left: 0;
             right: 0;
-            bottom: 0;
+            bottom: 5%;
             background: url("{{ url_for('static', filename='images/banner.png') }}") no-repeat center center;
             background-size: cover;
-            opacity: 0.4;
+            opacity: 0.1;
             z-index: 0;
-        }
-
-        .welcome-content {
-            position: relative;
-            z-index: 1;
-            background: rgba(255, 255, 255, 0.95);
         }
 
         .welcome-content {
             gap: 2rem;
             padding: 3rem;
-        }
-
-        @media (max-width: 768px) {
-            .welcome-content {
-                padding: 2rem;
-            }
+            position: relative;
+            z-index: 1;
+            background: rgba(255, 255, 255, 0.95);     
+            padding-bottom: 0; 
         }
 
         .welcome-left {
@@ -72,6 +64,7 @@
             color: var(--primary-color);
             margin: 0;
             line-height: 1.2;
+            
         }
 
         .welcome-subtitle {
@@ -106,13 +99,14 @@
             background: var(--primary-color);
             color: white;
             border-radius: 50%;
-            font-size: 0.9rem;
         }
 
         .welcome-cta {
-            margin-top: 2rem;
-            display: flex;
-            gap: 1rem;
+            margin: 2rem;
+            padding-bottom: 6px;
+            display:flex;
+            gap: 4rem;
+
         }
 
         .welcome-right {
@@ -160,8 +154,8 @@
                     </div>
 
                     <div class="welcome-cta">
-                        <a href="{{ url_for('auth.signup') }}" class="btn btn-primary">Get Started</a>
-                        <a href="{{ url_for('auth.login') }}" class="btn btn-outline">Sign In</a>
+                        <a href="{{ url_for('auth.signup') }}" class="btn btn-primary"><b>Get Started</b></a>
+                        <a href="{{ url_for('auth.login') }}" class="btn btn-outline"><b>Sign In</b></a>
                     </div>
                 </div>
             </div>

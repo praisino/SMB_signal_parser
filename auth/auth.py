@@ -22,7 +22,7 @@ def signup():
         username = request.form['username']
         email = request.form['email']
         source = request.form.get('source', '')
-        referral_id = request.form.get('referral_id', '') if source == 'referral' else ''
+        referral = request.form.get('referral_id', '') if source == 'referral' else source
         date_of_birth = request.form['date_of_birth']
         country = request.form['country']
         agree_terms = 'agree_terms' in request.form
@@ -46,7 +46,7 @@ def signup():
                 "password": password,
                 "date_of_birth": formatted_dob,
                 "country": country,
-                "referral_id": referral_id if referral_id else None,
+                "referral": referral if referral else None,
             }
 
             # Send registration request to backend
@@ -70,9 +70,6 @@ def signup():
                 local_user.set_password(password)
                 db.session.add(local_user)
                 try:
-                    db.session.commit()
-                    # Generate referral ID after commit since it needs the user's ID
-                    local_user.generate_referral_id()
                     db.session.commit()
                 except Exception as e:
                     current_app.logger.error(f"Failed to create local user: {str(e)}")
