@@ -2,8 +2,12 @@ from flask import render_template, session, redirect, url_for, request, jsonify,
 from datetime import datetime, timedelta
 import json
 import pytz
+import requests
 from general import general_bp
 from models import db, User, Transaction, Feedback
+
+# Backend API URL
+BACKEND_URL = "http://52.56.168.219:8000"
 from general.utils import initialize_mt5, get_account_details, fetch_open_trades, fetch_pending_orders, place_trade, modify_order, add_group_order, get_group_order, get_group_order_count, manage_live_trades
 from general.signal_parser import parse_signal_with_llm, clean_signals
 from general.ocr_utils import extract_text_from_image
@@ -59,9 +63,24 @@ def user_profile():
     if 'user' not in session:
         return redirect(url_for('auth.login'))
 
-    user = User.query.filter_by(username=session['user']).first()
-    if not user:
-        flash("User not found.", "error")
+    # Get user info from backend
+    headers = {'Authorization': f'Bearer {session.get("access_token")}'}
+    try:
+        # Get user profile from backend
+        response = requests.get(f"{BACKEND_URL}/users/me", headers=headers)
+        if response.status_code != 200:
+            flash("Failed to fetch user data from backend.", "error")
+            return redirect(url_for('auth.login'))
+
+        user_data = response.json()
+        # Get local user for database operations
+        user = User.query.filter_by(username=session['user']).first()
+        if not user:
+            flash("User not found in local database.", "error")
+            return redirect(url_for('auth.login'))
+
+    except requests.RequestException:
+        flash("Failed to connect to backend service.", "error")
         return redirect(url_for('auth.login'))
 
     if request.method == 'POST':
@@ -77,29 +96,36 @@ def user_profile():
             flash("Thank you for your feedback!", "success")
 
         # Handle withdrawal request
-        if 'withdraw' in request.form and user.referral_earnings > 0:
+        if 'withdraw' in request.form and user_data.get('referral_earnings', 0) > 0:
             # Create a new transaction
             transaction = Transaction(
                 user_id=user.id,
-                amount=user.referral_earnings,
+                amount=user_data['referral_earnings'],
                 status='pending',
                 reference=f'WD-{user.id}-{datetime.now().strftime("%Y%m%d%H%M%S")}'
             )
             db.session.add(transaction)
-            user.referral_earnings = 0  # Reset earnings after withdrawal request
-            db.session.commit()
-            flash("Withdrawal request submitted successfully!", "success")
+            # Reset earnings after withdrawal request
+            try:
+                # Call backend to update referral earnings
+                reset_response = requests.post(
+                    f"{BACKEND_URL}/reset_referral_earnings",
+                    headers=headers
+                )
+                if reset_response.status_code == 200:
+                    db.session.commit()
+                    flash("Withdrawal request submitted successfully!", "success")
+                else:
+                    db.session.rollback()
+                    flash("Failed to process withdrawal request.", "error")
+            except requests.RequestException:
+                db.session.rollback()
+                flash("Failed to process withdrawal request.", "error")
 
-    # Generate referral ID if not exists
-    if not user.referral_id:
-        user.generate_referral_id()
-        db.session.commit()
-
-    # Get recent transactions
+    # Get recent transactions for referrals
     transactions = Transaction.query.filter_by(user_id=user.id).order_by(Transaction.created_at.desc()).limit(10).all()
 
     # Get trading statistics from group orders
-    import os
     from general.utils import get_group_orders
 
     group_orders = get_group_orders()
@@ -118,7 +144,7 @@ def user_profile():
                 sl_management_counts['break_even_adv'] += 1
 
     user_stats = {
-        'signals_parsed': user.signals_parsed,
+        'signals_parsed': user_data.get('signals_parsed', 0),
         'total_trades': total_trades,
         'sl_mgmt': {
             'default': sl_management_counts['default'],
@@ -127,15 +153,22 @@ def user_profile():
         }
     }
 
-    next_subscription = user.expiry.strftime('%Y-%m-%d') if user.expiry else 'No active subscription'
+    next_subscription = user_data.get('expiry', 'No active subscription')
+    if next_subscription and next_subscription != 'No active subscription':
+        try:
+            # Try to parse and format the expiry date
+            expiry_date = datetime.strptime(next_subscription, '%Y-%m-%dT%H:%M:%S')
+            next_subscription = expiry_date.strftime('%Y-%m-%d')
+        except (ValueError, TypeError):
+            next_subscription = 'No active subscription'
 
     return render_template('general/user_profile.html',
-                         user=user,
+                         user=user_data,
                          stats=user_stats,
                          next_subscription_date=next_subscription,
-                         referral={'id': user.referral_id,
-                                 'subscribed_count': user.referral_count,
-                                 'reward': user.referral_earnings,
+                         referral={'id': user_data.get('referral_id', ''),
+                                 'subscribed_count': user_data.get('referral_count', 0),
+                                 'reward': user_data.get('referral_earnings', 0),
                                  'transactions': transactions})
 
 
