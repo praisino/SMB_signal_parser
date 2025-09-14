@@ -109,7 +109,7 @@ def user_profile():
                     headers={"Authorization": f"Bearer {session.get('access_token')}"},
                     json={
                         "amount": user_data['referral_earnings'],
-                        "method": "bank_transfer",  # Default method
+                        "method": "Tremendous",  # Default method
                         "note": "Referral earnings withdrawal"
                     }
                 )

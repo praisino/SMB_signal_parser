@@ -275,11 +275,9 @@
             <span class="info-value">${{ "%.2f"|format(referral.reward) }}</span>
         </div>
         
-        <form action="{{ url_for('general.user_profile') }}" method="post">
-            <button type="submit" name="withdraw" class="withdraw-btn" {% if referral.reward <= 0 %}disabled{% endif %}>
-                Withdraw Rewards
-            </button>
-        </form>
+        <button id="openWithdrawModal" class="withdraw-btn" {% if referral.withdrawal_stats.available <= 0 %}disabled{% endif %}>
+            Withdraw Rewards
+        </button>
 
         <h3 class="section-title" style="font-size: 1.2em; margin-top: 20px;">Withdrawal Stats</h3>
         <div class="stats-grid">
@@ -336,6 +334,39 @@
 </div>
 {% endblock %}
 
+<!-- Withdrawal Form Modal -->
+<div id="withdrawalFormModal" class="modal">
+    <div class="modal-content">
+        <span class="close-modal">&times;</span>
+        <h3>Withdraw Rewards</h3>
+        <form id="withdrawalForm" class="mt-4">
+            <div class="form-group mb-3">
+                <label for="withdrawAmount">Amount ($)</label>
+                <input type="number" 
+                       class="form-control" 
+                       id="withdrawAmount" 
+                       name="amount" 
+                       step="0.01" 
+                       min="0.01" 
+                       max="{{ referral.withdrawal_stats.available }}" 
+                       required>
+                <small class="text-muted">Available: ${{ "%.2f"|format(referral.withdrawal_stats.available) }}</small>
+            </div>
+            <div class="form-group mb-3">
+                <label for="withdrawMethod">Payment Method</label>
+                <select class="form-control" id="withdrawMethod" name="method" required>
+                    <option value="Tremendous">Tremendous Gift Card</option>
+                </select>
+            </div>
+            <div class="form-group mb-3">
+                <label for="withdrawNote">Note (Optional)</label>
+                <textarea class="form-control" id="withdrawNote" name="note" rows="2"></textarea>
+            </div>
+            <button type="submit" class="btn btn-primary">Submit Withdrawal Request</button>
+        </form>
+    </div>
+</div>
+
 <!-- Withdrawal History Modal -->
 <div id="withdrawalHistoryModal" class="modal">
     <div class="modal-content">
@@ -354,6 +385,58 @@ window.API_BASE_URL = "{{ config['API_BASE_URL'] }}";
 window.ACCESS_TOKEN = "{{ session['access_token'] }}";
 
 document.addEventListener('DOMContentLoaded', function() {
+    // Withdrawal form functionality
+    const withdrawalFormModal = document.getElementById('withdrawalFormModal');
+    const openWithdrawBtn = document.getElementById('openWithdrawModal');
+    const withdrawalForm = document.getElementById('withdrawalForm');
+    const withdrawAmount = document.getElementById('withdrawAmount');
+    
+    // Open withdrawal modal
+    openWithdrawBtn?.addEventListener('click', function() {
+        withdrawalFormModal.style.display = 'block';
+    });
+
+    // Handle withdrawal form submission
+    withdrawalForm?.addEventListener('submit', async function(e) {
+        e.preventDefault();
+        
+        const formData = {
+            amount: parseFloat(withdrawAmount.value),
+            method: document.getElementById('withdrawMethod').value,
+            note: document.getElementById('withdrawNote').value
+        };
+
+        try {
+            const response = await fetch(`${window.API_BASE_URL}/withdrawals`, {
+                method: 'POST',
+                headers: {
+                    'Authorization': `Bearer ${window.ACCESS_TOKEN}`,
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(formData)
+            });
+
+            const result = await response.json();
+            
+            if (response.ok) {
+                alert('Withdrawal request submitted successfully!');
+                withdrawalFormModal.style.display = 'none';
+                // Reload page to update stats and history
+                window.location.reload();
+            } else {
+                alert(result.detail || 'Error submitting withdrawal request');
+            }
+        } catch (error) {
+            console.error('Error:', error);
+            alert('Error submitting withdrawal request');
+        }
+    });
+
+    // Handle withdrawal modal close
+    withdrawalFormModal?.querySelector('.close-modal').addEventListener('click', function() {
+        withdrawalFormModal.style.display = 'none';
+    });
+    
     // Add copy functionality for referral ID
     const referralId = document.querySelector('.referral-id');
     if (referralId) {
