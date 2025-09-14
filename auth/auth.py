@@ -5,7 +5,7 @@ import requests
 from datetime import datetime
 
 # Backend API URL
-BACKEND_URL = "http://52.56.168.219:8000"
+BACKEND_URL = "http://52.56.168.219:8000"  # Production backend URL
 
 @auth_bp.route('/')
 def index():
@@ -49,9 +49,9 @@ def signup():
                 "referral": referral if referral else None,
             }
 
-            # Send registration request to backend
+            # Send registration request to backend using configured API base URL
             response = requests.post(
-                f"{BACKEND_URL}/register", 
+                f"{current_app.config['API_BASE_URL']}/register", 
                 json=user_data,
                 headers={"Content-Type": "application/json"}
             )
@@ -109,9 +109,9 @@ def login():
         }
         
         try:
-            # Send login request to backend
+            # Send login request to backend using configured API base URL
             response = requests.post(
-                f"{BACKEND_URL}/login", 
+                f"{current_app.config['API_BASE_URL']}/login", 
                 data={"username": username, "password": password},
                 headers={
                     "Content-Type": "application/x-www-form-urlencoded"

@@ -1,5 +1,8 @@
-from flask import render_template, session, redirect, url_for, request, jsonify, flash, copy_current_request_context
+from flask import render_template, session, redirect, url_for, request, jsonify, flash, copy_current_request_context, current_app
+import logging
+logging.basicConfig(level=logging.INFO)
 from datetime import datetime, timedelta
+import requests
 import json
 import pytz
 from general import general_bp
@@ -56,11 +59,15 @@ def get_mt5_install_path():
 
 @general_bp.route('/user_profile', methods=['GET', 'POST'])
 def user_profile():
+    current_app.logger.info("Accessing user_profile route")
+    
     if 'user' not in session:
+        current_app.logger.warning("No user in session, redirecting to login")
         return redirect(url_for('auth.login'))
 
     # Get local user for database operations
     user = User.query.filter_by(username=session['user']).first()
+    current_app.logger.info(f"Found user in database: {user is not None}")
     if not user:
         flash("User not found in local database.", "error")
         return redirect(url_for('auth.login'))
@@ -95,21 +102,91 @@ def user_profile():
 
         # Handle withdrawal request
         if 'withdraw' in request.form and user_data.get('referral_earnings', 0) > 0:
-            # Create a new transaction
-            transaction = Transaction(
-                user_id=user.id,
-                amount=user_data['referral_earnings'],
-                status='pending',
-                reference=f'WD-{user.id}-{datetime.now().strftime("%Y%m%d%H%M%S")}'
-            )
-            db.session.add(transaction)
-            # Update session data
-            session['referral_earnings'] = 0  # Reset earnings after withdrawal
-            db.session.commit()
-            flash("Withdrawal request submitted successfully!", "success")
+            try:
+                # Call the backend API to create withdrawal
+                response = requests.post(
+                    f"{current_app.config['API_BASE_URL']}/withdrawals",
+                    headers={"Authorization": f"Bearer {session.get('access_token')}"},
+                    json={
+                        "amount": user_data['referral_earnings'],
+                        "method": "bank_transfer",  # Default method
+                        "note": "Referral earnings withdrawal"
+                    }
+                )
+                if response.status_code == 200:
+                    # Successfully created withdrawal
+                    withdrawal_data = response.json()
+                    flash(f"Withdrawal request submitted successfully! Reference: {withdrawal_data['tx_id']}", "success")
+                    # Update session data
+                    session['referral_earnings'] = 0  # Reset earnings after withdrawal
+                else:
+                    error_data = response.json()
+                    flash(f"Withdrawal request failed: {error_data.get('detail', 'Unknown error')}", "error")
+            except Exception as e:
+                flash(f"Error processing withdrawal: {str(e)}", "error")
 
-    # Get recent transactions for referrals
-    transactions = Transaction.query.filter_by(user_id=user.id).order_by(Transaction.created_at.desc()).limit(10).all()
+    # Get withdrawal stats and history from backend API
+    withdrawal_stats = {'reserved': 0, 'disbursed': 0, 'available': 0}
+    transactions = []
+    
+    try:
+        # Log access token
+        access_token = session.get('access_token')
+        current_app.logger.info(f"Using access token: {access_token[:10]}..." if access_token else "No access token found")
+
+        api_base_url = current_app.config['API_BASE_URL']
+        current_app.logger.info(f"Using API base URL: {api_base_url}")
+
+        try:
+            # Get withdrawal stats
+            current_app.logger.info("Attempting to get withdrawal stats...")
+            stats_response = requests.get(
+                f"{api_base_url}/withdrawals/stats",
+                headers={
+                    "Authorization": f"Bearer {access_token}",
+                    "Accept": "application/json"
+                }
+            )
+            current_app.logger.info(f"Stats response status: {stats_response.status_code}")
+            current_app.logger.info(f"Stats response headers: {stats_response.headers}")
+            current_app.logger.info(f"Stats response raw text: {stats_response.text}")
+            
+            if stats_response.status_code == 200:
+                withdrawal_stats = stats_response.json()
+                current_app.logger.info(f"Withdrawal stats: {withdrawal_stats}")
+            else:
+                current_app.logger.error(f"Stats response error: {stats_response.text}")
+                current_app.logger.error(f"Stats response status code: {stats_response.status_code}")
+                current_app.logger.error(f"Stats response headers: {stats_response.headers}")
+        except requests.exceptions.RequestException as e:
+            current_app.logger.error(f"Request exception during stats fetch: {str(e)}", exc_info=True)
+        
+        try:
+            # Get recent transactions
+            current_app.logger.info("Attempting to get withdrawal history...")
+            history_response = requests.get(
+                f"{api_base_url}/withdrawals",  # Will get all withdrawals for the authenticated user
+                headers={
+                    "Authorization": f"Bearer {access_token}",
+                    "Accept": "application/json",
+                }
+            )
+            current_app.logger.info(f"History response status: {history_response.status_code}")
+            current_app.logger.info(f"History response headers: {history_response.headers}")
+            current_app.logger.info(f"History response raw text: {history_response.text}")
+
+            if history_response.status_code == 200:
+                transactions = history_response.json()
+                current_app.logger.info(f"Found {len(transactions)} transactions")
+            else:
+                current_app.logger.error(f"History response error: {history_response.text}")
+                current_app.logger.error(f"History response status code: {history_response.status_code}")
+                current_app.logger.error(f"History response headers: {history_response.headers}")
+        except requests.exceptions.RequestException as e:
+            current_app.logger.error(f"Request exception during history fetch: {str(e)}", exc_info=True)
+    except Exception as e:
+        current_app.logger.error(f"Error fetching withdrawal information: {str(e)}", exc_info=True)
+        flash(f"Error fetching withdrawal information: {str(e)}", "error")
 
     # Get trading statistics from group orders
     from general.utils import get_group_orders
@@ -155,7 +232,8 @@ def user_profile():
                          referral={'id': user_data.get('referral_id', ''),
                                  'subscribed_count': user_data.get('referral_count', 0),
                                  'reward': user_data.get('referral_earnings', 0),
-                                 'transactions': transactions})
+                                 'transactions': transactions,
+                                 'withdrawal_stats': withdrawal_stats})
 
 
 @general_bp.route('/trade_profile')

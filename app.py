@@ -1,4 +1,9 @@
 import sys
+import os
+from dotenv import load_dotenv
+
+# Load environment variables from .env file
+load_dotenv()
 
 # Guard: SQLAlchemy currently is incompatible with Python 3.13 in this project.
 # Check Python version early and show a clear message instead of the long
