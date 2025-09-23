@@ -177,6 +177,9 @@ def user_profile():
 
             if history_response.status_code == 200:
                 transactions = history_response.json()
+                # Convert string timestamps to datetime objects
+                for tx in transactions:
+                    tx['created_at'] = datetime.strptime(tx['created_at'], '%Y-%m-%dT%H:%M:%S')
                 current_app.logger.info(f"Found {len(transactions)} transactions")
             else:
                 current_app.logger.error(f"History response error: {history_response.text}")
