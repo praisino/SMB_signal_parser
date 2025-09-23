@@ -132,7 +132,7 @@ def login():
                 session['expiry'] = auth_data['expiry']
                 session['referral_id'] = auth_data.get('referral_id')
                 session['referral_count'] = auth_data.get('referral_count', 0)
-                session['referral_earnings'] = auth_data.get('referral_earnings', 0)
+                session['referral_earnings'] = auth_data.get('referral_count', 0)
                 session['days_remaining'] = auth_data.get('days_remaining', 0)
 
                 # Update or create local user

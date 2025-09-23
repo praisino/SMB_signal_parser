@@ -130,7 +130,30 @@
         background: #f8d7da;
         color: #721c24;
     }
-    /* Modal styles */
+    /* Withdrawal form styles */
+    .withdrawal-form {
+        margin-top: 15px;
+    }
+    .inline-form input[type="number"] {
+        width: 150px;
+        padding: 8px;
+        border: 1px solid #ddd;
+        border-radius: 4px;
+        margin-right: 10px;
+    }
+    .inline-form button {
+        padding: 8px 15px;
+        background: #27ae60;
+        color: white;
+        border: none;
+        border-radius: 4px;
+        cursor: pointer;
+    }
+    .inline-form button:hover {
+        background-color: #219a52;
+    }
+    
+    /* History modal styles */
     .modal {
         display: none;
         position: fixed;
@@ -143,12 +166,13 @@
     }
     .modal-content {
         background-color: #fefefe;
-        margin: 15% auto;
-        padding: 20px;
-        border: 1px solid #888;
-        width: 80%;
-        max-width: 600px;
-        border-radius: 8px;
+        margin: 10% auto;
+        padding: 30px;
+        border: 1px solid #ddd;
+        width: 90%;
+        max-width: 500px;
+        border-radius: 12px;
+        box-shadow: 0 4px 6px rgba(0,0,0,0.1);
     }
     .close-modal {
         color: #aaa;
@@ -156,6 +180,7 @@
         font-size: 28px;
         font-weight: bold;
         cursor: pointer;
+        margin: -20px -15px 0 0;
     }
     .close-modal:hover {
         color: black;
@@ -271,13 +296,37 @@
             <span class="info-value">{{ referral.subscribed_count }}</span>
         </div>
         <div class="info-row">
-            <span class="info-label">Available Reward:</span>
+            <span class="info-label">Total Reward:</span>
             <span class="info-value">${{ "%.2f"|format(referral.reward) }}</span>
         </div>
         
-        <button id="openWithdrawModal" class="withdraw-btn" {% if referral.withdrawal_stats.available <= 0 %}disabled{% endif %}>
-            Withdraw Rewards
-        </button>
+        <div class="withdrawal-section">
+            <button id="toggleWithdrawForm" class="withdraw-btn" {% if not referral.withdrawal_stats.available or referral.withdrawal_stats.available <= 0 %}disabled{% endif %}>
+                Withdraw Rewards (Available: ${{ "%.2f"|format(referral.withdrawal_stats.available) }})
+            </button>
+            
+            <div id="withdrawalForm" class="withdrawal-form" style="display: none; margin-top: 15px;">
+                <div class="inline-form">
+                    <input type="number" 
+                           id="withdrawAmount" 
+                           step="0.01" 
+                           min="0.01" 
+                           max="{{ referral.withdrawal_stats.available }}"
+                           placeholder="Enter amount"
+                           style="width: 150px; padding: 8px; border: 1px solid #ddd; border-radius: 4px; margin-right: 10px;"
+                           required>
+                    <button type="button" 
+                            id="submitWithdrawal" 
+                            class="btn btn-primary"
+                            style="padding: 8px 15px; background: #27ae60; color: white; border: none; border-radius: 4px; cursor: pointer;">
+                        Submit Request
+                    </button>
+                </div>
+                <small style="display: block; margin-top: 5px; color: #666;">
+                    Available balance: ${{ "%.2f"|format(referral.withdrawal_stats.available) }}
+                </small>
+            </div>
+        </div>
 
         <h3 class="section-title" style="font-size: 1.2em; margin-top: 20px;">Withdrawal Stats</h3>
         <div class="stats-grid">
@@ -334,39 +383,6 @@
 </div>
 {% endblock %}
 
-<!-- Withdrawal Form Modal -->
-<div id="withdrawalFormModal" class="modal">
-    <div class="modal-content">
-        <span class="close-modal">&times;</span>
-        <h3>Withdraw Rewards</h3>
-        <form id="withdrawalForm" class="mt-4">
-            <div class="form-group mb-3">
-                <label for="withdrawAmount">Amount ($)</label>
-                <input type="number" 
-                       class="form-control" 
-                       id="withdrawAmount" 
-                       name="amount" 
-                       step="0.01" 
-                       min="0.01" 
-                       max="{{ referral.withdrawal_stats.available }}" 
-                       required>
-                <small class="text-muted">Available: ${{ "%.2f"|format(referral.withdrawal_stats.available) }}</small>
-            </div>
-            <div class="form-group mb-3">
-                <label for="withdrawMethod">Payment Method</label>
-                <select class="form-control" id="withdrawMethod" name="method" required>
-                    <option value="Tremendous">Tremendous Gift Card</option>
-                </select>
-            </div>
-            <div class="form-group mb-3">
-                <label for="withdrawNote">Note (Optional)</label>
-                <textarea class="form-control" id="withdrawNote" name="note" rows="2"></textarea>
-            </div>
-            <button type="submit" class="btn btn-primary">Submit Withdrawal Request</button>
-        </form>
-    </div>
-</div>
-
 <!-- Withdrawal History Modal -->
 <div id="withdrawalHistoryModal" class="modal">
     <div class="modal-content">
@@ -385,25 +401,35 @@ window.API_BASE_URL = "{{ config['API_BASE_URL'] }}";
 window.ACCESS_TOKEN = "{{ session['access_token'] }}";
 
 document.addEventListener('DOMContentLoaded', function() {
-    // Withdrawal form functionality
-    const withdrawalFormModal = document.getElementById('withdrawalFormModal');
-    const openWithdrawBtn = document.getElementById('openWithdrawModal');
+    // Simple withdrawal form toggle and submission
+    const toggleBtn = document.getElementById('toggleWithdrawForm');
     const withdrawalForm = document.getElementById('withdrawalForm');
     const withdrawAmount = document.getElementById('withdrawAmount');
+    const submitBtn = document.getElementById('submitWithdrawal');
     
-    // Open withdrawal modal
-    openWithdrawBtn?.addEventListener('click', function() {
-        withdrawalFormModal.style.display = 'block';
+    // Toggle withdrawal form visibility
+    toggleBtn?.addEventListener('click', function() {
+        withdrawalForm.style.display = withdrawalForm.style.display === 'none' ? 'block' : 'none';
+        if (withdrawalForm.style.display === 'block') {
+            withdrawAmount.focus();
+        }
     });
 
-    // Handle withdrawal form submission
-    withdrawalForm?.addEventListener('submit', async function(e) {
-        e.preventDefault();
+    // Handle withdrawal submission
+    const maxAmount = parseFloat("{{ referral.withdrawal_stats.available }}");
+    
+    submitBtn?.addEventListener('click', async function() {
+        const amount = parseFloat(withdrawAmount.value);
         
+        if (!amount || amount <= 0 || amount > maxAmount) {
+            alert(`Please enter a valid amount between $0.01 and $${maxAmount.toFixed(2)}`);
+            return;
+        }
+
         const formData = {
-            amount: parseFloat(withdrawAmount.value),
-            method: document.getElementById('withdrawMethod').value,
-            note: document.getElementById('withdrawNote').value
+            amount: amount,
+            method: "Tremendous",
+            note: "Referral earnings withdrawal"
         };
 
         try {
@@ -420,7 +446,7 @@ document.addEventListener('DOMContentLoaded', function() {
             
             if (response.ok) {
                 alert('Withdrawal request submitted successfully!');
-                withdrawalFormModal.style.display = 'none';
+                withdrawalForm.style.display = 'none';
                 // Reload page to update stats and history
                 window.location.reload();
             } else {
@@ -432,11 +458,6 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     });
 
-    // Handle withdrawal modal close
-    withdrawalFormModal?.querySelector('.close-modal').addEventListener('click', function() {
-        withdrawalFormModal.style.display = 'none';
-    });
-    
     // Add copy functionality for referral ID
     const referralId = document.querySelector('.referral-id');
     if (referralId) {
@@ -454,18 +475,21 @@ document.addEventListener('DOMContentLoaded', function() {
         referralId.title = 'Click to copy';
     }
 
-    // Modal functionality
-    const modal = document.getElementById('withdrawalHistoryModal');
-    const closeBtn = document.querySelector('.close-modal');
+    // Get modal elements for withdrawal history
+    const historyModal = document.getElementById('withdrawalHistoryModal');
     const timeline = document.getElementById('withdrawalTimeline');
 
-    closeBtn.onclick = function() {
-        modal.style.display = "none";
-    }
+    // Set up modal close functionality
+    document.querySelectorAll('.close-modal').forEach(btn => {
+        btn.onclick = function() {
+            historyModal.style.display = "none";
+        }
+    });
 
+    // Close history modal when clicking outside
     window.onclick = function(event) {
-        if (event.target == modal) {
-            modal.style.display = "none";
+        if (event.target === historyModal) {
+            historyModal.style.display = "none";
         }
     }
 

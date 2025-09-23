@@ -78,7 +78,7 @@ def user_profile():
         'email': user.email if user and hasattr(user, 'email') else None,
         'referral_id': session.get('referral_id'),
         'referral_count': session.get('referral_count', 0),
-        'referral_earnings': session.get('referral_count', 0),  # Assuming $1 per referral
+        'referral_earnings': float(session.get('referral_count', 0)),  # Ensure this is a float
         'expiry': session.get('expiry'),
         'plan': session.get('plan'),
         'signals_parsed': session.get('signals_parsed', 0),
