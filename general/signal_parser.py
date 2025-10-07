@@ -7,10 +7,24 @@ import difflib
 CANONICAL_ALIASES = {
     # Metals
     "XAUUSD": [
-        "XAUUSD", "GOLD", "XAU", "GOLDUSD", "XAUUSDM", "GOLD.M", "GOLDmicro", "GOLDpro", "GOLD-USD", "XAUM", "XAUUSDm"
+        "XAUUSD", "GOLD", "XAU", "GOLDUSD", "XAUUSDM", "GOLD.M", "GOLDmicro", "GOLDpro", "GOLD-USD", "XAUM", "XAUUSDm",
+        "GC", "GCM", "GOLD Futures"
     ],
     "XAGUSD": [
-        "XAGUSD", "SILVER", "XAG", "SILVERUSD", "XAGUSDM", "SILVER.M", "SILVERmicro", "SILVERpro", "SILVER-USD", "XAGM", "XAGUSDm"
+        "XAGUSD", "SILVER", "XAG", "SILVERUSD", "XAGUSDM", "SILVER.M", "SILVERmicro", "SILVERpro", "SILVER-USD", "XAGM", "XAGUSDm",
+        "SI", "SIM", "SILVER Futures"
+    ],
+    "XPTUSD": [
+        "XPTUSD", "PLATINUM", "XPT", "PLATINUMUSD", "XPTUSDM", "PLATINUM.M", "PLATINUMmicro", "PLATINUMpro", "PLATINUM-USD", "XPTM", "XPTUSDm",
+        "PL", "PLM", "PLATINUM Futures"
+    ],
+    "XPDUSD": [
+        "XPDUSD", "PALLADIUM", "XPD", "PALLADIUMUSD", "XPDUSDM", "PALLADIUM.M", "PALLADIUMmicro", "PALLADIUMpro", "PALLADIUM-USD", "XPDM", "XPDUSDm",
+        "PA", "PAM", "PALLADIUM Futures"
+    ],
+    "HG": [
+        "HG", "COPPER", "COPPERUSD", "HGM", "COPPER.M", "COPPERmicro", "COPPERpro", "COPPER-USD",
+        "HG Futures"
     ],
 
     # Major Forex Pairs
@@ -36,7 +50,7 @@ CANONICAL_ALIASES = {
         "NZDUSD", "NZDUSDM", "NZDUSDm", "NZD/USD", "NZDUSDpro", "NZDUSDmicro", "NZDUSD.std", "NZDUSD-cent"
     ],
 
-    # Crosses
+    # Crosses (Minor Pairs)
     "EURJPY": [
         "EURJPY", "EURJPYM", "EURJPYm", "EUR/JPY", "EURJPYpro", "EURJPYmicro", "EURJPY.std", "EURJPY-cent"
     ],
@@ -46,41 +60,385 @@ CANONICAL_ALIASES = {
     "EURGBP": [
         "EURGBP", "EURGBPM", "EURGBPm", "EUR/GBP", "EURGBPpro", "EURGBPmicro", "EURGBP.std", "EURGBP-cent"
     ],
+    "CADJPY": [
+        "CADJPY", "CADJPYM", "CADJPYm", "CAD/JPY", "CADJPYpro", "CADJPYmicro", "CADJPY.std", "CADJPY-cent"
+    ],
+    "AUDJPY": [
+        "AUDJPY", "AUDJPYM", "AUDJPYm", "AUD/JPY", "AUDJPYpro", "AUDJPYmicro", "AUDJPY.std", "AUDJPY-cent"
+    ],
+    "CHFJPY": [
+        "CHFJPY", "CHFJPYM", "CHFJPYm", "CHF/JPY", "CHFJPYpro", "CHFJPYmicro", "CHFJPY.std", "CHFJPY-cent"
+    ],
+    "EURCAD": [
+        "EURCAD", "EURCADM", "EURCADm", "EUR/CAD", "EURCADpro", "EURCADmicro", "EURCAD.std", "EURCAD-cent"
+    ],
+    "GBPCAD": [
+        "GBPCAD", "GBPCADM", "GBPCADm", "GBP/CAD", "GBPCADpro", "GBPCADmicro", "GBPCAD.std", "GBPCAD-cent"
+    ],
+    "AUDCAD": [
+        "AUDCAD", "AUDCADM", "AUDCADm", "AUD/CAD", "AUDCADpro", "AUDCADmicro", "AUDCAD.std", "AUDCAD-cent"
+    ],
+    "AUDCHF": [
+        "AUDCHF", "AUDCHFM", "AUDCHFm", "AUD/CHF", "AUDCHFpro", "AUDCHFmicro", "AUDCHF.std", "AUDCHF-cent"
+    ],
+    "AUDNZD": [
+        "AUDNZD", "AUDNZDM", "AUDNZDm", "AUD/NZD", "AUDNZDpro", "AUDNZDmicro", "AUDNZD.std", "AUDNZD-cent"
+    ],
+    "CADCHF": [
+        "CADCHF", "CADCHFM", "CADCHFm", "CAD/CHF", "CADCHFpro", "CADCHFmicro", "CADCHF.std", "CADCHF-cent"
+    ],
+    "EURAUD": [
+        "EURAUD", "EURAUDM", "EURAUDm", "EUR/AUD", "EURAUDpro", "EURAUDmicro", "EURAUD.std", "EURAUD-cent"
+    ],
+    "EURCHF": [
+        "EURCHF", "EURCHFM", "EURCHFm", "EUR/CHF", "EURCHFpro", "EURCHFmicro", "EURCHF.std", "EURCHF-cent"
+    ],
+    "EURNZD": [
+        "EURNZD", "EURNZDM", "EURNZDm", "EUR/NZD", "EURNZDpro", "EURNZDmicro", "EURNZD.std", "EURNZD-cent"
+    ],
+    "GBPAUD": [
+        "GBPAUD", "GBPAUDM", "GBPAUDm", "GBP/AUD", "GBPAUDpro", "GBPAUDmicro", "GBPAUD.std", "GBPAUD-cent"
+    ],
+    "GBPNZD": [
+        "GBPNZD", "GBPNZDM", "GBPNZDm", "GBP/NZD", "GBPNZDpro", "GBPNZDmicro", "GBPNZD.std", "GBPNZD-cent"
+    ],
+    "GBPCHF": [
+        "GBPCHF", "GBPCHFM", "GBPCHFm", "GBP/CHF", "GBPCHFpro", "GBPCHFmicro", "GBPCHF.std", "GBPCHF-cent"
+    ],
+    "NZDCAD": [
+        "NZDCAD", "NZDCADM", "NZDCADm", "NZD/CAD", "NZDCADpro", "NZDCADmicro", "NZDCAD.std", "NZDCAD-cent"
+    ],
+    "NZDCHF": [
+        "NZDCHF", "NZDCHFM", "NZDCHFm", "NZD/CHF", "NZDCHFpro", "NZDCHFmicro", "NZDCHF.std", "NZDCHF-cent"
+    ],
+    "NZDJPY": [
+        "NZDJPY", "NZDJPYM", "NZDJPYm", "NZD/JPY", "NZDJPYpro", "NZDJPYmicro", "NZDJPY.std", "NZDJPY-cent"
+    ],
+
+    # Exotics
+    "AUDHUF": [
+        "AUDHUF", "AUDHUFM", "AUDHUFm", "AUD/HUF", "AUDHUFpro", "AUDHUFmicro", "AUDHUF.std", "AUDHUF-cent"
+    ],
+    "AUDMXN": [
+        "AUDMXN", "AUDMXNM", "AUDMXNm", "AUD/MXN", "AUDMXNpro", "AUDMXNmicro", "AUDMXN.std", "AUDMXN-cent"
+    ],
+    "AUDNOK": [
+        "AUDNOK", "AUDNOKM", "AUDNOKm", "AUD/NOK", "AUDNOKpro", "AUDNOKmicro", "AUDNOK.std", "AUDNOK-cent"
+    ],
+    "AUDPLN": [
+        "AUDPLN", "AUDPLNM", "AUDPLNm", "AUD/PLN", "AUDPLNpro", "AUDPLNmicro", "AUDPLN.std", "AUDPLN-cent"
+    ],
+    "AUDSEK": [
+        "AUDSEK", "AUDSEKM", "AUDSEKm", "AUD/SEK", "AUDSEKpro", "AUDSEKmicro", "AUDSEK.std", "AUDSEK-cent"
+    ],
+    "EURMXN": [
+        "EURMXN", "EURMXNM", "EURMXNm", "EUR/MXN", "EURMXNpro", "EURMXNmicro", "EURMXN.std", "EURMXN-cent"
+    ],
+    "EURRUB": [
+        "EURRUB", "EURRUBM", "EURRUBm", "EUR/RUB", "EURRUBpro", "EURRUBmicro", "EURRUB.std", "EURRUB-cent"
+    ],
+    "EURTRY": [
+        "EURTRY", "EURTRYM", "EURTRYm", "EUR/TRY", "EURTRYpro", "EURTRYmicro", "EURTRY.std", "EURTRY-cent"
+    ],
+    "EURZAR": [
+        "EURZAR", "EURZARM", "EURZARm", "EUR/ZAR", "EURZARpro", "EURZARmicro", "EURZAR.std", "EURZAR-cent"
+    ],
+    "GBPNOK": [
+        "GBPNOK", "GBPNOKM", "GBPNOKm", "GBP/NOK", "GBPNOKpro", "GBPNOKmicro", "GBPNOK.std", "GBPNOK-cent"
+    ],
+    "GBPSEK": [
+        "GBPSEK", "GBPSEKM", "GBPSEKm", "GBP/SEK", "GBPSEKpro", "GBPSEKmicro", "GBPSEK.std", "GBPSEK-cent"
+    ],
+    "USDBRL": [
+        "USDBRL", "USDBRLM", "USDBRLm", "USD/BRL", "USDBRLpro", "USDBRLmicro", "USDBRL.std", "USDBRL-cent"
+    ],
+    "USDCNH": [
+        "USDCNH", "USDCNHM", "USDCNHm", "USD/CNH", "USDCNHpro", "USDCNHmicro", "USDCNH.std", "USDCNH-cent"
+    ],
+    "USDCZK": [
+        "USDCZK", "USDCZKM", "USDCZKm", "USD/CZK", "USDCZKpro", "USDCZKmicro", "USDCZK.std", "USDCZK-cent"
+    ],
+    "USDDKK": [
+        "USDDKK", "USDDKKM", "USDDKKm", "USD/DKK", "USDDKKpro", "USDDKKmicro", "USDDKK.std", "USDDKK-cent"
+    ],
+    "USDHKD": [
+        "USDHKD", "USDHKDM", "USDHKDm", "USD/HKD", "USDHKDpro", "USDHKDmicro", "USDHKD.std", "USDHKD-cent"
+    ],
+    "USDHUF": [
+        "USDHUF", "USDHUFM", "USDHUFm", "USD/HUF", "USDHUFpro", "USDHUFmicro", "USDHUF.std", "USDHUF-cent"
+    ],
+    "USDINR": [
+        "USDINR", "USDINRM", "USDINRm", "USD/INR", "USDINRpro", "USDINRmicro", "USDINR.std", "USDINR-cent"
+    ],
+    "USDMXN": [
+        "USDMXN", "USDMXNM", "USDMXNm", "USD/MXN", "USDMXNpro", "USDMXNmicro", "USDMXN.std", "USDMXN-cent"
+    ],
+    "USDNOK": [
+        "USDNOK", "USDNOKM", "USDNOKm", "USD/NOK", "USDNOKpro", "USDNOKmicro", "USDNOK.std", "USDNOK-cent"
+    ],
+    "USDPLN": [
+        "USDPLN", "USDPLNM", "USDPLNm", "USD/PLN", "USDPLNpro", "USDPLNmicro", "USDPLN.std", "USDPLN-cent"
+    ],
+    "USDRUB": [
+        "USDRUB", "USDRUBM", "USDRUBm", "USD/RUB", "USDRUBpro", "USDRUBmicro", "USDRUB.std", "USDRUB-cent"
+    ],
+    "USDSEK": [
+        "USDSEK", "USDSEKM", "USDSEKm", "USD/SEK", "USDSEKpro", "USDSEKmicro", "USDSEK.std", "USDSEK-cent"
+    ],
+    "USDTRY": [
+        "USDTRY", "USDTRYM", "USDTRYm", "USD/TRY", "USDTRYpro", "USDTRYmicro", "USDTRY.std", "USDTRY-cent"
+    ],
+    "USDZAR": [
+        "USDZAR", "USDZARM", "USDZARm", "USD/ZAR", "USDZARpro", "USDZARmicro", "USDZAR.std", "USDZAR-cent"
+    ],
+    "USDAED": [
+        "USDAED", "USDAEDm", "USD/AED"
+    ],
+    "USDAMD": [
+        "USDAMD", "USDAMDm", "USD/AMD"
+    ],
+    "USDARS": [
+        "USDARS", "USDARSm", "USD/ARS"
+    ],
+    "USDBDT": [
+        "USDBDT", "USDBDTm", "USD/BDT"
+    ],
+    "USDBGN": [
+        "USDBGN", "USDBGNm", "USD/BGN"
+    ],
+    "USDBHD": [
+        "USDBHD", "USDBHDm", "USD/BHD"
+    ],
+    "USDBND": [
+        "USDBND", "USDBNDm", "USD/BND"
+    ],
+    "USDCLP": [
+        "USDCLP", "USDCLPm", "USD/CLP"
+    ],
+    "USDCNY": [
+        "USDCNY", "USDCNYm", "USD/CNY"
+    ],
+    "USDCOP": [
+        "USDCOP", "USDCOPm", "USD/COP"
+    ],
+    "USDDZD": [
+        "USDDZD", "USDDZDm", "USD/DZD"
+    ],
+    "USDEGP": [
+        "USDEGP", "USDEGPm", "USD/EGP"
+    ],
+    "USDGEL": [
+        "USDGEL", "USDGELm", "USD/GEL"
+    ],
+    "USDGHS": [
+        "USDBHS", "USDGHSm", "USD/GHS"
+    ],
+    "USDIDR": [
+        "USDIDR", "USDIDRm", "USD/IDR"
+    ],
+    "USDISK": [
+        "USDISK", "USDISKm", "USD/ISK"
+    ],
+    "USDJOD": [
+        "USDJOD", "USDJODm", "USD/JOD"
+    ],
+    "USDKES": [
+        "USDKES", "USDKESm", "USD/KES"
+    ],
+    "USDKGS": [
+        "USDKGS", "USDKGSm", "USD/KGS"
+    ],
+    "USDKRW": [
+        "USDKRW", "USDKRWm", "USD/KRW"
+    ],
+    "USDKWD": [
+        "USDKWD", "USDKWDm", "USD/KWD"
+    ],
+    "USDKZT": [
+        "USDKZT", "USDKZTm", "USD/KZT"
+    ],
+    "USDLBP": [
+        "USDLBP", "USDLBPm", "USD/LBP"
+    ],
+    "USDLKR": [
+        "USDLKR", "USDLKRm", "USD/LKR"
+    ],
+    "USDMAD": [
+        "USDMAD", "USDMADm", "USD/MAD"
+    ],
+    "USDMYR": [
+        "USDMYR", "USDMYRm", "USD/MYR"
+    ],
+    "USDNGN": [
+        "USDNGN", "USDNGNm", "USD/NGN"
+    ],
+    "USDNPR": [
+        "USDNPR", "USDNPRm", "USD/NPR"
+    ],
+    "USDOMR": [
+        "USDOMR", "USDOMRm", "USD/OMR"
+    ],
+    "USDPHP": [
+        "USDPHP", "USDPHPm", "USD/PHP"
+    ],
+    "USDPKR": [
+        "USDPKR", "USDPKRm", "USD/PKR"
+    ],
+    "USDQAR": [
+        "USDQAR", "USDQARm", "USD/QAR"
+    ],
+    "USDRON": [
+        "USDRON", "USDRONm", "USD/RON"
+    ],
+    "USDRUR": [
+        "USDRUR", "USDRURm", "USD/RUR"
+    ],
+    "USDSAR": [
+        "USDSAR", "USDSARm", "USD/SAR"
+    ],
+    "USDSYP": [
+        "USDSYP", "USDSYPm", "USD/SYP"
+    ],
+    "USDTJS": [
+        "USDTJS", "USDTJSm", "USD/TJS"
+    ],
+    "USDTMT": [
+        "USDTMT", "USDTMTm", "USD/TMT"
+    ],
+    "USDTND": [
+        "USDTND", "USDTNDm", "USD/TND"
+    ],
+    "USDTWD": [
+        "USDTWD", "USDTWDm", "USD/TWD"
+    ],
+    "USDUAH": [
+        "USDUAH", "USDUAHm", "USD/UAH"
+    ],
+    "USDUGX": [
+        "USDUGX", "USDUGXm", "USD/UGX"
+    ],
+    "USDUZS": [
+        "USDUZS", "USDUZSm", "USD/UZS"
+    ],
+    "USDVND": [
+        "USDVND", "USDVNDm", "USD/VND"
+    ],
+    "USDVUV": [
+        "USDVUV", "USDVUVm", "USD/VUV"
+    ],
+    "USDXOF": [
+        "USDXOF", "USDXOFm", "USD/XOF"
+    ],
+    "USDHRK": [
+        "USDHRK", "USDHRKm", "USD/HRK"
+    ],
 
     # Indices (US)
     "US30": [
-        "US30", "DJI", "DOW", "DOWJONES", "DOW JONES", "DJIA", "US30M", "US30cash", "US30Index", "US30_x10", "WS30", "DOWUSD", "DJIUSD"
+        "US30", "DJI", "DOW", "DOWJONES", "DOW JONES", "DJIA", "US30M", "US30cash", "US30Index", "US30_x10", "WS30", "DOWUSD", "DJIUSD",
+        "^DJI"
     ],
     "NAS100": [
-        "NAS100", "NASDAQ", "NASDAQ100", "NAS", "NAS100M", "NAS100cash", "NAS100Index", "USTEC", "USTECM", "NASUSD", "NAS100USD"
+        "NAS100", "NASDAQ", "NASDAQ100", "NAS", "NAS100M", "NAS100cash", "NAS100Index", "USTEC", "USTECM", "NASUSD", "NAS100USD",
+        "^IXIC"
     ],
     "SPX500": [
-        "SPX500", "S&P500", "SP500", "S&P", "SPX", "SPX500M", "SPX500cash", "SPX500Index", "US500", "US500M", "SPXUSD", "SP500USD"
+        "SPX500", "S&P500", "SP500", "S&P", "SPX", "SPX500M", "SPX500cash", "SPX500Index", "US500", "US500M", "SPXUSD", "SP500USD",
+        "^GSPC"
+    ],
+    "US2000": [
+        "US2000", "RUSSELL2000", "RUT", "US2000M", "US2000cash", "US2000Index", "RUTUSD",
+        "^RUT"
+    ],
+    "VIX": [
+        "VIX", "VIXIndex", "VIXM", "VIXcash", "VIXUSD",
+        "^VIX"
     ],
 
     # Indices (Europe/Asia)
     "DE30": [
-        "DE30", "GER30", "DAX", "DAX30", "DE30M", "DE30cash", "DE30Index", "GER30M", "DAXM", "DAXEUR"
+        "DE30", "GER30", "DAX", "DAX30", "DE30M", "DE30cash", "DE30Index", "GER30M", "DAXM", "DAXEUR",
+        "^GDAXI"
     ],
     "UK100": [
-        "UK100", "FTSE100", "FTSE", "UK100M", "UK100cash", "UK100Index", "FTSEGBP"
+        "UK100", "FTSE100", "FTSE", "UK100M", "UK100cash", "UK100Index", "FTSEGBP",
+        "^FTSE"
     ],
     "FR40": [
-        "FR40", "CAC40", "FRA40", "FR40M", "FR40cash", "FR40Index", "CACM", "CACEUR"
+        "FR40", "CAC40", "FRA40", "FR40M", "FR40cash", "FR40Index", "CACM", "CACEUR",
+        "^FCHI"
     ],
     "JP225": [
-        "JP225", "NIKKEI", "NIKKEI225", "JP225M", "JP225cash", "JP225Index", "N225", "N225JPY"
+        "JP225", "NIKKEI", "NIKKEI225", "JP225M", "JP225cash", "JP225Index", "N225", "N225JPY",
+        "^N225"
     ],
     "HK50": [
-        "HK50", "HANGSENG", "HSI", "HK50M", "HK50cash", "HK50Index", "HSIHKD"
+        "HK50", "HANGSENG", "HSI", "HK50M", "HK50cash", "HK50Index", "HSIHKD",
+        "^HSI"
+    ],
+    "AUS200": [
+        "AUS200", "ASX200", "AUS200M", "AUS200cash", "AUS200Index", "ASXAUD",
+        "^AXJO"
+    ],
+    "EU50": [
+        "EU50", "STOXX50", "EU50M", "EU50cash", "EU50Index", "STOXXEUR",
+        "^STOXX50E"
+    ],
+    "ES35": [
+        "ES35", "IBEX35", "ES35M", "ES35cash", "ES35Index", "IBEXEUR",
+        "^IBEX"
+    ],
+    "IT40": [
+        "IT40", "FTSEMIB", "IT40M", "IT40cash", "IT40Index", "MIBEUR",
+        "^FTMIB"
+    ],
+    "CN50": [
+        "CN50", "CHINA50", "CN50M", "CN50cash", "CN50Index", "A50CNY",
+        "^FTXIN9"
     ],
 
-    # Commodities
+    # Commodities - Energy
     "WTI": [
-        "WTI", "USOIL", "OIL", "OIL.WTI", "WTICrude", "USOILM", "WTIUSD"
+        "WTI", "USOIL", "OIL", "OIL.WTI", "WTICrude", "USOILM", "WTIUSD",
+        "CL", "CLM", "CRUDE", "CRUDEOIL"
     ],
     "BRENT": [
-        "BRENT", "UKOIL", "OIL.BRENT", "BRENTCrude", "UKOILM", "BRENTUSD"
+        "BRENT", "UKOIL", "OIL.BRENT", "BRENTCrude", "UKOILM", "BRENTUSD",
+        "BRN", "BRNM"
+    ],
+    "NG": [
+        "NG", "NATURALGAS", "NATGAS", "NGM", "NATURALGAS.M", "NGUSD",
+        "NG Futures"
+    ],
+
+    # Commodities - Agricultural
+    "CORN": [
+        "CORN", "CORNUSD", "CORNM", "CORN.M",
+        "ZC", "ZCM"
+    ],
+    "WHEAT": [
+        "WHEAT", "WHEATUSD", "WHEATM", "WHEAT.M",
+        "ZW", "ZWM"
+    ],
+    "SOYBEAN": [
+        "SOYBEAN", "SOYBEANUSD", "SOYBEANM", "SOYBEAN.M",
+        "ZS", "ZSM"
+    ],
+    "COFFEE": [
+        "COFFEE", "COFFEEUSD", "COFFEEM", "COFFEE.M",
+        "KC", "KCM"
+    ],
+    "SUGAR": [
+        "SUGAR", "SUGARUSD", "SUGARM", "SUGAR.M",
+        "SB", "SBM"
+    ],
+    "COTTON": [
+        "COTTON", "COTTONUSD", "COTTONM", "COTTON.M",
+        "CT", "CTM"
+    ],
+    "COCOA": [
+        "COCOA", "COCOAUSD", "COCOAM", "COCOA.M",
+        "CC", "CCM"
     ],
 
     # Crypto
@@ -95,6 +453,81 @@ CANONICAL_ALIASES = {
     ],
     "LTCUSD": [
         "LTCUSD", "LTCUSDM", "LTC", "LTC-USD", "LTCUSDm"
+    ],
+    "BCHUSD": [
+        "BCHUSD", "BCHUSDM", "BCH", "BCH-USD", "BCHUSDm"
+    ],
+    "SOLUSD": [
+        "SOLUSD", "SOLUSDM", "SOL", "SOL-USD", "SOLUSDm"
+    ],
+    "ADAUSD": [
+        "ADAUSD", "ADAUSDM", "ADA", "ADA-USD", "ADAUSDm"
+    ],
+    "DOTUSD": [
+        "DOTUSD", "DOTUSDM", "DOT", "DOT-USD", "DOTUSDm"
+    ],
+    "LINKUSD": [
+        "LINKUSD", "LINKUSDM", "LINK", "LINK-USD", "LINKUSDm"
+    ],
+    "BNBUSD": [
+        "BNBUSD", "BNBUSDM", "BNB", "BNB-USD", "BNBUSDm"
+    ],
+    "DOGEUSD": [
+        "DOGEUSD", "DOGEUSDM", "DOGE", "DOGE-USD", "DOGEUSDm"
+    ],
+    "TRXUSD": [
+        "TRXUSD", "TRXUSDM", "TRX", "TRX-USD", "TRXUSDm"
+    ],
+    "AVAXUSD": [
+        "AVAXUSD", "AVAXUSDM", "AVAX", "AVAX-USD", "AVAXUSDm"
+    ],
+    "MATICUSD": [
+        "MATICUSD", "MATICUSDM", "MATIC", "MATIC-USD", "MATICUSDm"
+    ],
+    "UNIUSD": [
+        "UNIUSD", "UNIUSDM", "UNI", "UNI-USD", "UNIUSDm"
+    ],
+    "USDTUSD": [
+        "USDTUSD", "USDTUSDM", "USDT", "USDT-USD", "USDTUSDm",
+        "MBTUSD", "MBTUSDm"
+    ],
+    "USDCUSD": [
+        "USDCUSD", "USDCUSDM", "USDC", "USDC-USD", "USDCUSDm"
+    ],
+    "COMPUSD": [
+        "COMPUSD", "COMPUSDM", "COMP", "COMP-USD", "COMPUSDm"
+    ],
+    "BSVUSD": [
+        "BSVUSD", "BSVUSDM", "BSV", "BSV-USD", "BSVUSDm"
+    ],
+
+    # Stocks
+    "AAPL": [
+        "AAPL", "AAPLm", "AAPL-USD"
+    ],
+    "AMZN": [
+        "AMZN", "AMZNm", "AMZN-USD"
+    ],
+    "GOOGL": [
+        "GOOGL", "GOOGLm", "GOOGL-USD"
+    ],
+    "GOOG": [
+        "GOOG", "GOOGm", "GOOG-USD"
+    ],
+    "MSFT": [
+        "MSFT", "MSFTm", "MSFT-USD"
+    ],
+    "TSLA": [
+        "TSLA", "TSLAm", "TSLA-USD"
+    ],
+    "NVDA": [
+        "NVDA", "NVDAm", "NVDA-USD"
+    ],
+    "META": [
+        "META", "METAm", "META-USD"
+    ],
+    "BRK.A": [
+        "BRK.A", "BRKAm", "BRK.A-USD"
     ],
 
     # Add more as needed for your broker's offerings...
@@ -123,6 +556,8 @@ def clean_signals(signal):
     signal = emoji_pattern.sub(r'', signal)
     # convert all "|" to "L":
     signal = signal.replace("|", "L")
+    # Fix likely OCR errors where ':' is used instead of '.' in prices
+    signal = re.sub(r'(\d+):(\d+)', r'\1.\2', signal)
     # Remove all symbols except alphanumeric characters, spaces, and '.'
     signal = re.sub(r"[^a-zA-Z0-9\s.]", "", signal)
     # Capitalize signal
@@ -139,14 +574,11 @@ def clean_signals(signal):
     signal = signal.replace("  ", " ")
     # Convert all "TP " to "TP" and "SL " to "SL"
     signal = signal.replace("TP ", "TP").replace("SL ", "SL")
-    # Convert all text with "stop loss" regardless of capitalization to "SL"
-    signal = signal.lower().replace("stop loss", "SL")
-    # convert all text with "si" to "SL"
-    signal = signal.lower().replace("si", "SL")
-    # Convert all text with "take profit" regardless of capitalization to "TP"
-    signal = signal.lower().replace("take profit", "TP")
-
-    print(f"Cleaned Signal: {signal}")
+    # Convert stop loss variations to SL (case insensitive)
+    signal = re.sub(r"stop loss", "SL", signal, flags=re.IGNORECASE)
+    signal = re.sub(r"\bsi\b", "SL", signal, flags=re.IGNORECASE)
+    # Convert take profit to TP (case insensitive)
+    signal = re.sub(r"take profit", "TP", signal, flags=re.IGNORECASE)
 
     return signal
 
@@ -158,44 +590,109 @@ def get_broker_symbol_map():
     symbols = mt5.symbols_get()
     if not symbols:
         raise RuntimeError("Failed to get symbols from MT5")
-        
-    # Debug: Print available symbols
-    # print("Available symbols:")
-    # for s in symbols:
-    #     print(f"Symbol: {s.name}")
     
     broker_map = {}
+    
+    # First, map all canonical aliases
     for s in symbols:
         name = s.name
-        # Remove common suffixes
+        # Remove common suffixes for base comparison
         base = re.sub(r'(m|pro|micro|std|cent|_.*)$', '', name, flags=re.IGNORECASE)
+        
+        # Map through canonical aliases
         for canonical, aliases in CANONICAL_ALIASES.items():
             if base in aliases or name in aliases:
                 broker_map.setdefault(canonical, []).append(name)
-        # Also index by base for fallback
-        broker_map.setdefault(base, []).append(name)
+        
+        # Add direct symbol mapping
+        broker_map.setdefault(name, []).append(name)
+        # Add base symbol mapping
+        if base != name:
+            broker_map.setdefault(base, []).append(name)
+            
+        # For currency pairs (6 chars), add both with and without separator
+        if len(name) == 6 and name.isalpha():
+            currency1, currency2 = name[:3], name[3:]
+            formatted = f"{currency1}/{currency2}"
+            broker_map.setdefault(formatted, []).append(name)
+    
+    # Debug: Print mapped symbols
+    # print("Mapped symbols:")
+    # for base, variants in broker_map.items():
+    #     print(f"{base}: {variants}")
+    
     return broker_map
 
 def find_best_symbol(user_input, broker_map):
-    """Find the best broker symbol for a user input."""
+    """Find the best broker symbol for a user input using a multi-stage matching approach."""
     if not user_input:
         return None
-    user_input = user_input.upper().replace(" ", "")
-    # Try direct match to canonical aliases
+        
+    user_input_upper = user_input.upper().replace(" ", "").replace("/", "")
+    
+    # Get all broker symbols for easier searching
+    all_symbols = [s for v in broker_map.values() for s in v]
+    all_symbols_upper = [s.upper() for s in all_symbols]
+    symbol_map = {s.upper(): s for s in all_symbols}  # Map uppercase to original
+    
+    # Stage 1: Direct match with broker symbols, case insensitive
+    if user_input_upper in symbol_map:
+        return symbol_map[user_input_upper]
+    
+    # Also add canonical aliases to all_symbols for better matching
+    canonical_map = {}  # Map from alias to list of broker symbols
     for canonical, aliases in CANONICAL_ALIASES.items():
-        if user_input in [a.upper().replace(" ", "") for a in aliases]:
+        broker_symbols = broker_map.get(canonical, [])
+        if not broker_symbols:
+            continue
+        for alias in aliases:
+            clean_alias = alias.upper().replace(" ", "").replace("/", "")
+            canonical_map[clean_alias] = broker_symbols
+            
+    # Try matching against canonical aliases
+    if user_input_upper in canonical_map:
+        # Return the first broker symbol that matches this canonical form
+        return canonical_map[user_input_upper][0]
+    
+    # Stage 2: Try currency pair variations if input is 6 characters
+    if len(user_input_upper) == 6 and user_input_upper.isalpha():
+        # Common suffixes for currency pairs
+        variations = [
+            user_input_upper,           # CADJPY
+            f"{user_input_upper}M",     # CADJPYM
+            f"{user_input_upper}m",     # CADJPYm
+            f"{user_input_upper}.STD",  # CADJPY.STD
+            f"{user_input_upper}PRO"    # CADJPYPRO
+        ]
+        # Try each variation
+        for var in variations:
+            if var in all_symbols_upper:
+                return symbol_map[var]
+        
+        # If no exact match, look for symbols starting with the base pair
+        matching_symbols = [s for s in all_symbols_upper if s.startswith(user_input_upper)]
+        if matching_symbols:
+            return symbol_map[matching_symbols[0]]
+    
+    # Stage 3: Try canonical aliases, case insensitive
+    for canonical, aliases in CANONICAL_ALIASES.items():
+        aliases_upper = [a.upper().replace(" ", "").replace("/", "") for a in aliases]
+        if user_input_upper in aliases_upper:
             if canonical in broker_map:
                 return broker_map[canonical][0]
-    # Try base match
-    base = re.sub(r'(m|pro|micro|std|cent|_.*)$', '', user_input, flags=re.IGNORECASE).upper()
-    for key in broker_map:
-        if base == key.upper():
-            return broker_map[key][0]
-    # Fuzzy match
-    all_symbols = [s for v in broker_map.values() for s in v]
-    matches = difflib.get_close_matches(user_input, all_symbols, n=1, cutoff=0.7)
-    if matches:
-        return matches[0]
+    
+    # Stage 4: Try base symbol match (without suffixes)
+    base = re.sub(r'(m|pro|micro|std|cent|_.*)$', '', user_input_upper, flags=re.IGNORECASE)
+    for symbol_upper in all_symbols_upper:
+        if symbol_upper.startswith(base):
+            return symbol_map[symbol_upper]
+    
+    # Stage 5: Fuzzy matching only for longer strings (to avoid false matches)
+    if len(user_input_upper) >= 6:
+        matches = difflib.get_close_matches(user_input_upper, all_symbols_upper, n=1, cutoff=0.8)
+        if matches:
+            return symbol_map[matches[0]]
+    
     return None
 
 # Usage in your signal parser:
@@ -260,47 +757,97 @@ def parse_signal_with_llm(cleaned_signal, user=None, broker_map=None, test_mode=
     # closest to the order word (BUY/SELL). This avoids matching provider
     # names like "James Gold Master" when the real symbol appears later.
     signal_upper = cleaned_signal.upper()
-    alias_matches = []  # list of (index, canonical, alias)
+    alias_matches = []  # list of (index, canonical/key, alias/search_term)
+    tracked_terms = set()  # To avoid duplicates
+
+    # Search canonical aliases first
     for canonical, aliases in CANONICAL_ALIASES.items():
         for alias in aliases:
-            idx = signal_upper.find(alias.upper())
+            search_term = alias.upper().replace(" ", "").replace("/", "")
+            if search_term in tracked_terms:
+                continue
+            idx = signal_upper.find(search_term)
             if idx != -1:
                 alias_matches.append((idx, canonical, alias))
+                tracked_terms.add(search_term)
+
+    # Also search for direct broker_map keys (dynamic based on broker symbols)
+    for key in broker_map:
+        search_term = key.upper().replace(" ", "").replace("/", "")
+        if search_term in tracked_terms:
+            continue
+        idx = signal_upper.find(search_term)
+        if idx != -1:
+            alias_matches.append((idx, key, search_term))
+            tracked_terms.add(search_term)
 
     user_symbol = None
     if alias_matches:
-        # find order word position
+        # Find order word position
         order_m = re.search(r"\b(BUY|SELL)\b", cleaned_signal, re.IGNORECASE)
         order_pos = order_m.start() if order_m else None
+        
+        # First, sort by match length (prefer longer matches)
+        alias_matches.sort(key=lambda x: len(x[2]), reverse=True)
+        
         if order_pos is not None:
-            # choose the alias whose position is nearest to order_pos
-            best = min(alias_matches, key=lambda x: abs(x[0] - order_pos))
+            # Among the longest matches, choose the one nearest to order
+            longest_len = len(alias_matches[0][2])
+            longest_matches = [m for m in alias_matches if len(m[2]) == longest_len]
+            best = min(longest_matches, key=lambda x: abs(x[0] - order_pos))
         else:
-            # no explicit order word: prefer the later-occurring alias (often correct)
-            alias_matches.sort(key=lambda x: x[0])
-            best = alias_matches[1] if len(alias_matches) > 1 else alias_matches[0]
+            # No order word: just take the longest match
+            best = alias_matches[0]
         user_symbol = best[1]
 
-    actual_symbol = find_best_symbol(user_symbol, broker_map)
+    print(f"User symbol identified: {user_symbol}")
+
+    if not user_symbol:
+        # Look for currency pairs (6 chars) or other symbols (3+ chars)
+        words = re.findall(r'\b[A-Z]{6}\b|\b[A-Z0-9]{3,}\b', signal_upper)  # Currency pairs or other symbols
+        for word in words:
+            actual = find_best_symbol(word, broker_map)
+            if actual:
+                user_symbol = word
+                break
+
+    # When using canonical form, get the actual broker symbol
+    if user_symbol in CANONICAL_ALIASES:
+        # Use the first available broker symbol for this canonical form
+        for alias in CANONICAL_ALIASES[user_symbol]:
+            if any(alias == s for v in broker_map.values() for s in v):
+                actual_symbol = alias
+                break
+    
+    # If not found in canonical aliases, try direct symbol matching
+    if not actual_symbol:
+        actual_symbol = find_best_symbol(user_symbol, broker_map)
+        
+    if not actual_symbol:
+        if user_symbol in broker_map:  # Direct key fallback
+            actual_symbol = broker_map[user_symbol][0]
+            
     if not actual_symbol:
         raise ValueError(f"Could not find a matching symbol for {user_symbol}")
+        
     data['instrument'] = actual_symbol
 
     # Extract entry prices (before SL or TP), excluding TP and SL values
     # Remove TP/SL patterns and split at SL/TP keywords
     entry_signal = re.split(r'(?:SL|TP)[^\d]*\d+\.?\d*', cleaned_signal, flags=re.IGNORECASE)[0]
     entry_prices = []
-    if data['instrument'] and data['order_type']:
-        # Find the order type in the signal, then extract all numbers after it up to the next keyword
-        order_type_pattern = re.compile(rf'{data["order_type"]}', re.IGNORECASE)
-        match = order_type_pattern.search(entry_signal)
-        if match:
-            after_order_type = entry_signal[match.end():]
-            # Remove any non-numeric, non-space, non-dash characters
-            after_order_type = re.sub(r'[^\d\.\-\s]', ' ', after_order_type)
-            # Extract all numbers (including ranges)
-            entry_prices = re.findall(r'\d+\.?\d*', after_order_type)
-        # fallback: get all numbers in entry_signal if above fails
+    if data['instrument']:
+        if data['order_type']:
+            # Find the order type in the signal, then extract all numbers after it up to the next keyword
+            order_type_pattern = re.compile(rf'{data["order_type"]}', re.IGNORECASE)
+            match = order_type_pattern.search(entry_signal)
+            if match:
+                after_order_type = entry_signal[match.end():]
+                # Remove any non-numeric, non-space, non-dash characters
+                after_order_type = re.sub(r'[^\d\.\-\s]', ' ', after_order_type)
+                # Extract all numbers (including ranges)
+                entry_prices = re.findall(r'\d+\.?\d*', after_order_type)
+        # fallback: get all numbers in entry_signal if above fails or no order_type
         if not entry_prices:
             entry_prices = re.findall(r'\d+\.?\d*', entry_signal)
     
@@ -326,10 +873,12 @@ def parse_signal_with_llm(cleaned_signal, user=None, broker_map=None, test_mode=
                 if not tick:
                     raise ValueError(f"Unable to get market price for {data['instrument']} even after enabling")
         # Store market price based on order type
-        data['market_price'] = tick.ask if data["order_type"] == "BUY" else tick.bid
+        if data["order_type"] is None:
+            data['market_price'] = (tick.ask + tick.bid) / 2  # Average if no order type
+        else:
+            data['market_price'] = tick.ask if data["order_type"] == "BUY" else tick.bid
     
     # Set entry price - either from signal or current market price
-    print(f"Entry prices found: {entry_prices}")
     if entry_prices:
         data["entry_price"] = float(entry_prices[0])
     else:
@@ -358,6 +907,13 @@ def parse_signal_with_llm(cleaned_signal, user=None, broker_map=None, test_mode=
             elif data["entry_price"] < data['market_price'] - price_diff:
                 warning = f"Entry price ({data['entry_price']}) is below market price ({data['market_price']}). Suggested order type: SELL_STOP."
                 suggestions.append("SELL_STOP")
+        elif data["order_type"] is None:
+            # If no order type, suggest based on SL/TP relative to entry if available
+            if data["stop_loss"] and data["take_profits"]:
+                if data["stop_loss"] > data["entry_price"] and data["take_profits"][0] < data["entry_price"]:
+                    suggestions.append("SELL")
+                elif data["stop_loss"] < data["entry_price"] and data["take_profits"][0] > data["entry_price"]:
+                    suggestions.append("BUY")
     if suggestions:
         data["order_type_suggestion"] = suggestions
     if warning:
@@ -374,11 +930,9 @@ def parse_signal_with_llm(cleaned_signal, user=None, broker_map=None, test_mode=
             data["stop_loss"] = None
 
     # Extract take profits (TP)
-    tp_matches = re.findall(r'TP\d+\.?\d*', cleaned_signal, re.IGNORECASE)
+    tp_matches = re.findall(r'\bTP[:\s]*(\d+\.?\d*)', cleaned_signal, re.IGNORECASE)
     for tp in tp_matches:
-        tp_price = re.search(r'\d+\.?\d*', tp)
-        if tp_price:
-            data["take_profits"].append(float(tp_price.group(0)))
+        data["take_profits"].append(float(tp))
 
     # Remove duplicate take profits
     data["take_profits"] = list(dict.fromkeys(data["take_profits"]))
@@ -393,3 +947,17 @@ def parse_signal_with_llm(cleaned_signal, user=None, broker_map=None, test_mode=
         # Will increment total_trades when order is actually placed
         
     return data
+
+
+# Example usage
+# Example test code (commented out)
+# signal = """  
+# $CADJPY 1hr
+# 
+# entry : 105.337
+# + stop loss: 105:186
+# take profit: 105:645 
+# """
+# cleaned_signal = clean_signals(signal)
+# data = parse_signal_with_llm(cleaned_signal)
+# print(json.dumps(data, indent=4))
