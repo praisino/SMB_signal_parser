@@ -116,222 +116,222 @@ CANONICAL_ALIASES = {
     ],
 
     # Exotics
-    "AUDHUF": [
-        "AUDHUF", "AUDHUFM", "AUDHUFm", "AUD/HUF", "AUDHUFpro", "AUDHUFmicro", "AUDHUF.std", "AUDHUF-cent"
-    ],
-    "AUDMXN": [
-        "AUDMXN", "AUDMXNM", "AUDMXNm", "AUD/MXN", "AUDMXNpro", "AUDMXNmicro", "AUDMXN.std", "AUDMXN-cent"
-    ],
-    "AUDNOK": [
-        "AUDNOK", "AUDNOKM", "AUDNOKm", "AUD/NOK", "AUDNOKpro", "AUDNOKmicro", "AUDNOK.std", "AUDNOK-cent"
-    ],
-    "AUDPLN": [
-        "AUDPLN", "AUDPLNM", "AUDPLNm", "AUD/PLN", "AUDPLNpro", "AUDPLNmicro", "AUDPLN.std", "AUDPLN-cent"
-    ],
-    "AUDSEK": [
-        "AUDSEK", "AUDSEKM", "AUDSEKm", "AUD/SEK", "AUDSEKpro", "AUDSEKmicro", "AUDSEK.std", "AUDSEK-cent"
-    ],
-    "EURMXN": [
-        "EURMXN", "EURMXNM", "EURMXNm", "EUR/MXN", "EURMXNpro", "EURMXNmicro", "EURMXN.std", "EURMXN-cent"
-    ],
-    "EURRUB": [
-        "EURRUB", "EURRUBM", "EURRUBm", "EUR/RUB", "EURRUBpro", "EURRUBmicro", "EURRUB.std", "EURRUB-cent"
-    ],
-    "EURTRY": [
-        "EURTRY", "EURTRYM", "EURTRYm", "EUR/TRY", "EURTRYpro", "EURTRYmicro", "EURTRY.std", "EURTRY-cent"
-    ],
-    "EURZAR": [
-        "EURZAR", "EURZARM", "EURZARm", "EUR/ZAR", "EURZARpro", "EURZARmicro", "EURZAR.std", "EURZAR-cent"
-    ],
-    "GBPNOK": [
-        "GBPNOK", "GBPNOKM", "GBPNOKm", "GBP/NOK", "GBPNOKpro", "GBPNOKmicro", "GBPNOK.std", "GBPNOK-cent"
-    ],
-    "GBPSEK": [
-        "GBPSEK", "GBPSEKM", "GBPSEKm", "GBP/SEK", "GBPSEKpro", "GBPSEKmicro", "GBPSEK.std", "GBPSEK-cent"
-    ],
-    "USDBRL": [
-        "USDBRL", "USDBRLM", "USDBRLm", "USD/BRL", "USDBRLpro", "USDBRLmicro", "USDBRL.std", "USDBRL-cent"
-    ],
-    "USDCNH": [
-        "USDCNH", "USDCNHM", "USDCNHm", "USD/CNH", "USDCNHpro", "USDCNHmicro", "USDCNH.std", "USDCNH-cent"
-    ],
-    "USDCZK": [
-        "USDCZK", "USDCZKM", "USDCZKm", "USD/CZK", "USDCZKpro", "USDCZKmicro", "USDCZK.std", "USDCZK-cent"
-    ],
-    "USDDKK": [
-        "USDDKK", "USDDKKM", "USDDKKm", "USD/DKK", "USDDKKpro", "USDDKKmicro", "USDDKK.std", "USDDKK-cent"
-    ],
-    "USDHKD": [
-        "USDHKD", "USDHKDM", "USDHKDm", "USD/HKD", "USDHKDpro", "USDHKDmicro", "USDHKD.std", "USDHKD-cent"
-    ],
-    "USDHUF": [
-        "USDHUF", "USDHUFM", "USDHUFm", "USD/HUF", "USDHUFpro", "USDHUFmicro", "USDHUF.std", "USDHUF-cent"
-    ],
-    "USDINR": [
-        "USDINR", "USDINRM", "USDINRm", "USD/INR", "USDINRpro", "USDINRmicro", "USDINR.std", "USDINR-cent"
-    ],
-    "USDMXN": [
-        "USDMXN", "USDMXNM", "USDMXNm", "USD/MXN", "USDMXNpro", "USDMXNmicro", "USDMXN.std", "USDMXN-cent"
-    ],
-    "USDNOK": [
-        "USDNOK", "USDNOKM", "USDNOKm", "USD/NOK", "USDNOKpro", "USDNOKmicro", "USDNOK.std", "USDNOK-cent"
-    ],
-    "USDPLN": [
-        "USDPLN", "USDPLNM", "USDPLNm", "USD/PLN", "USDPLNpro", "USDPLNmicro", "USDPLN.std", "USDPLN-cent"
-    ],
-    "USDRUB": [
-        "USDRUB", "USDRUBM", "USDRUBm", "USD/RUB", "USDRUBpro", "USDRUBmicro", "USDRUB.std", "USDRUB-cent"
-    ],
-    "USDSEK": [
-        "USDSEK", "USDSEKM", "USDSEKm", "USD/SEK", "USDSEKpro", "USDSEKmicro", "USDSEK.std", "USDSEK-cent"
-    ],
-    "USDTRY": [
-        "USDTRY", "USDTRYM", "USDTRYm", "USD/TRY", "USDTRYpro", "USDTRYmicro", "USDTRY.std", "USDTRY-cent"
-    ],
-    "USDZAR": [
-        "USDZAR", "USDZARM", "USDZARm", "USD/ZAR", "USDZARpro", "USDZARmicro", "USDZAR.std", "USDZAR-cent"
-    ],
-    "USDAED": [
-        "USDAED", "USDAEDm", "USD/AED"
-    ],
-    "USDAMD": [
-        "USDAMD", "USDAMDm", "USD/AMD"
-    ],
-    "USDARS": [
-        "USDARS", "USDARSm", "USD/ARS"
-    ],
-    "USDBDT": [
-        "USDBDT", "USDBDTm", "USD/BDT"
-    ],
-    "USDBGN": [
-        "USDBGN", "USDBGNm", "USD/BGN"
-    ],
-    "USDBHD": [
-        "USDBHD", "USDBHDm", "USD/BHD"
-    ],
-    "USDBND": [
-        "USDBND", "USDBNDm", "USD/BND"
-    ],
-    "USDCLP": [
-        "USDCLP", "USDCLPm", "USD/CLP"
-    ],
-    "USDCNY": [
-        "USDCNY", "USDCNYm", "USD/CNY"
-    ],
-    "USDCOP": [
-        "USDCOP", "USDCOPm", "USD/COP"
-    ],
-    "USDDZD": [
-        "USDDZD", "USDDZDm", "USD/DZD"
-    ],
-    "USDEGP": [
-        "USDEGP", "USDEGPm", "USD/EGP"
-    ],
-    "USDGEL": [
-        "USDGEL", "USDGELm", "USD/GEL"
-    ],
-    "USDGHS": [
-        "USDBHS", "USDGHSm", "USD/GHS"
-    ],
-    "USDIDR": [
-        "USDIDR", "USDIDRm", "USD/IDR"
-    ],
-    "USDISK": [
-        "USDISK", "USDISKm", "USD/ISK"
-    ],
-    "USDJOD": [
-        "USDJOD", "USDJODm", "USD/JOD"
-    ],
-    "USDKES": [
-        "USDKES", "USDKESm", "USD/KES"
-    ],
-    "USDKGS": [
-        "USDKGS", "USDKGSm", "USD/KGS"
-    ],
-    "USDKRW": [
-        "USDKRW", "USDKRWm", "USD/KRW"
-    ],
-    "USDKWD": [
-        "USDKWD", "USDKWDm", "USD/KWD"
-    ],
-    "USDKZT": [
-        "USDKZT", "USDKZTm", "USD/KZT"
-    ],
-    "USDLBP": [
-        "USDLBP", "USDLBPm", "USD/LBP"
-    ],
-    "USDLKR": [
-        "USDLKR", "USDLKRm", "USD/LKR"
-    ],
-    "USDMAD": [
-        "USDMAD", "USDMADm", "USD/MAD"
-    ],
-    "USDMYR": [
-        "USDMYR", "USDMYRm", "USD/MYR"
-    ],
-    "USDNGN": [
-        "USDNGN", "USDNGNm", "USD/NGN"
-    ],
-    "USDNPR": [
-        "USDNPR", "USDNPRm", "USD/NPR"
-    ],
-    "USDOMR": [
-        "USDOMR", "USDOMRm", "USD/OMR"
-    ],
-    "USDPHP": [
-        "USDPHP", "USDPHPm", "USD/PHP"
-    ],
-    "USDPKR": [
-        "USDPKR", "USDPKRm", "USD/PKR"
-    ],
-    "USDQAR": [
-        "USDQAR", "USDQARm", "USD/QAR"
-    ],
-    "USDRON": [
-        "USDRON", "USDRONm", "USD/RON"
-    ],
-    "USDRUR": [
-        "USDRUR", "USDRURm", "USD/RUR"
-    ],
-    "USDSAR": [
-        "USDSAR", "USDSARm", "USD/SAR"
-    ],
-    "USDSYP": [
-        "USDSYP", "USDSYPm", "USD/SYP"
-    ],
-    "USDTJS": [
-        "USDTJS", "USDTJSm", "USD/TJS"
-    ],
-    "USDTMT": [
-        "USDTMT", "USDTMTm", "USD/TMT"
-    ],
-    "USDTND": [
-        "USDTND", "USDTNDm", "USD/TND"
-    ],
-    "USDTWD": [
-        "USDTWD", "USDTWDm", "USD/TWD"
-    ],
-    "USDUAH": [
-        "USDUAH", "USDUAHm", "USD/UAH"
-    ],
-    "USDUGX": [
-        "USDUGX", "USDUGXm", "USD/UGX"
-    ],
-    "USDUZS": [
-        "USDUZS", "USDUZSm", "USD/UZS"
-    ],
-    "USDVND": [
-        "USDVND", "USDVNDm", "USD/VND"
-    ],
-    "USDVUV": [
-        "USDVUV", "USDVUVm", "USD/VUV"
-    ],
-    "USDXOF": [
-        "USDXOF", "USDXOFm", "USD/XOF"
-    ],
-    "USDHRK": [
-        "USDHRK", "USDHRKm", "USD/HRK"
-    ],
+    # "AUDHUF": [
+    #     "AUDHUF", "AUDHUFM", "AUDHUFm", "AUD/HUF", "AUDHUFpro", "AUDHUFmicro", "AUDHUF.std", "AUDHUF-cent"
+    # ],
+    # "AUDMXN": [
+    #     "AUDMXN", "AUDMXNM", "AUDMXNm", "AUD/MXN", "AUDMXNpro", "AUDMXNmicro", "AUDMXN.std", "AUDMXN-cent"
+    # ],
+    # "AUDNOK": [
+    #     "AUDNOK", "AUDNOKM", "AUDNOKm", "AUD/NOK", "AUDNOKpro", "AUDNOKmicro", "AUDNOK.std", "AUDNOK-cent"
+    # ],
+    # "AUDPLN": [
+    #     "AUDPLN", "AUDPLNM", "AUDPLNm", "AUD/PLN", "AUDPLNpro", "AUDPLNmicro", "AUDPLN.std", "AUDPLN-cent"
+    # ],
+    # "AUDSEK": [
+    #     "AUDSEK", "AUDSEKM", "AUDSEKm", "AUD/SEK", "AUDSEKpro", "AUDSEKmicro", "AUDSEK.std", "AUDSEK-cent"
+    # ],
+    # "EURMXN": [
+    #     "EURMXN", "EURMXNM", "EURMXNm", "EUR/MXN", "EURMXNpro", "EURMXNmicro", "EURMXN.std", "EURMXN-cent"
+    # ],
+    # "EURRUB": [
+    #     "EURRUB", "EURRUBM", "EURRUBm", "EUR/RUB", "EURRUBpro", "EURRUBmicro", "EURRUB.std", "EURRUB-cent"
+    # ],
+    # "EURTRY": [
+    #     "EURTRY", "EURTRYM", "EURTRYm", "EUR/TRY", "EURTRYpro", "EURTRYmicro", "EURTRY.std", "EURTRY-cent"
+    # ],
+    # "EURZAR": [
+    #     "EURZAR", "EURZARM", "EURZARm", "EUR/ZAR", "EURZARpro", "EURZARmicro", "EURZAR.std", "EURZAR-cent"
+    # ],
+    # "GBPNOK": [
+    #     "GBPNOK", "GBPNOKM", "GBPNOKm", "GBP/NOK", "GBPNOKpro", "GBPNOKmicro", "GBPNOK.std", "GBPNOK-cent"
+    # ],
+    # "GBPSEK": [
+    #     "GBPSEK", "GBPSEKM", "GBPSEKm", "GBP/SEK", "GBPSEKpro", "GBPSEKmicro", "GBPSEK.std", "GBPSEK-cent"
+    # ],
+    # "USDBRL": [
+    #     "USDBRL", "USDBRLM", "USDBRLm", "USD/BRL", "USDBRLpro", "USDBRLmicro", "USDBRL.std", "USDBRL-cent"
+    # ],
+    # "USDCNH": [
+    #     "USDCNH", "USDCNHM", "USDCNHm", "USD/CNH", "USDCNHpro", "USDCNHmicro", "USDCNH.std", "USDCNH-cent"
+    # ],
+    # "USDCZK": [
+    #     "USDCZK", "USDCZKM", "USDCZKm", "USD/CZK", "USDCZKpro", "USDCZKmicro", "USDCZK.std", "USDCZK-cent"
+    # ],
+    # "USDDKK": [
+    #     "USDDKK", "USDDKKM", "USDDKKm", "USD/DKK", "USDDKKpro", "USDDKKmicro", "USDDKK.std", "USDDKK-cent"
+    # ],
+    # "USDHKD": [
+    #     "USDHKD", "USDHKDM", "USDHKDm", "USD/HKD", "USDHKDpro", "USDHKDmicro", "USDHKD.std", "USDHKD-cent"
+    # ],
+    # "USDHUF": [
+    #     "USDHUF", "USDHUFM", "USDHUFm", "USD/HUF", "USDHUFpro", "USDHUFmicro", "USDHUF.std", "USDHUF-cent"
+    # ],
+    # "USDINR": [
+    #     "USDINR", "USDINRM", "USDINRm", "USD/INR", "USDINRpro", "USDINRmicro", "USDINR.std", "USDINR-cent"
+    # ],
+    # "USDMXN": [
+    #     "USDMXN", "USDMXNM", "USDMXNm", "USD/MXN", "USDMXNpro", "USDMXNmicro", "USDMXN.std", "USDMXN-cent"
+    # ],
+    # "USDNOK": [
+    #     "USDNOK", "USDNOKM", "USDNOKm", "USD/NOK", "USDNOKpro", "USDNOKmicro", "USDNOK.std", "USDNOK-cent"
+    # ],
+    # "USDPLN": [
+    #     "USDPLN", "USDPLNM", "USDPLNm", "USD/PLN", "USDPLNpro", "USDPLNmicro", "USDPLN.std", "USDPLN-cent"
+    # ],
+    # "USDRUB": [
+    #     "USDRUB", "USDRUBM", "USDRUBm", "USD/RUB", "USDRUBpro", "USDRUBmicro", "USDRUB.std", "USDRUB-cent"
+    # ],
+    # "USDSEK": [
+    #     "USDSEK", "USDSEKM", "USDSEKm", "USD/SEK", "USDSEKpro", "USDSEKmicro", "USDSEK.std", "USDSEK-cent"
+    # ],
+    # "USDTRY": [
+    #     "USDTRY", "USDTRYM", "USDTRYm", "USD/TRY", "USDTRYpro", "USDTRYmicro", "USDTRY.std", "USDTRY-cent"
+    # ],
+    # "USDZAR": [
+    #     "USDZAR", "USDZARM", "USDZARm", "USD/ZAR", "USDZARpro", "USDZARmicro", "USDZAR.std", "USDZAR-cent"
+    # ],
+    # "USDAED": [
+    #     "USDAED", "USDAEDm", "USD/AED"
+    # ],
+    # "USDAMD": [
+    #     "USDAMD", "USDAMDm", "USD/AMD"
+    # ],
+    # "USDARS": [
+    #     "USDARS", "USDARSm", "USD/ARS"
+    # ],
+    # "USDBDT": [
+    #     "USDBDT", "USDBDTm", "USD/BDT"
+    # ],
+    # "USDBGN": [
+    #     "USDBGN", "USDBGNm", "USD/BGN"
+    # ],
+    # "USDBHD": [
+    #     "USDBHD", "USDBHDm", "USD/BHD"
+    # ],
+    # "USDBND": [
+    #     "USDBND", "USDBNDm", "USD/BND"
+    # ],
+    # "USDCLP": [
+    #     "USDCLP", "USDCLPm", "USD/CLP"
+    # ],
+    # "USDCNY": [
+    #     "USDCNY", "USDCNYm", "USD/CNY"
+    # ],
+    # "USDCOP": [
+    #     "USDCOP", "USDCOPm", "USD/COP"
+    # ],
+    # "USDDZD": [
+    #     "USDDZD", "USDDZDm", "USD/DZD"
+    # ],
+    # "USDEGP": [
+    #     "USDEGP", "USDEGPm", "USD/EGP"
+    # ],
+    # "USDGEL": [
+    #     "USDGEL", "USDGELm", "USD/GEL"
+    # ],
+    # "USDGHS": [
+    #     "USDBHS", "USDGHSm", "USD/GHS"
+    # ],
+    # "USDIDR": [
+    #     "USDIDR", "USDIDRm", "USD/IDR"
+    # ],
+    # "USDISK": [
+    #     "USDISK", "USDISKm", "USD/ISK"
+    # ],
+    # "USDJOD": [
+    #     "USDJOD", "USDJODm", "USD/JOD"
+    # ],
+    # "USDKES": [
+    #     "USDKES", "USDKESm", "USD/KES"
+    # ],
+    # "USDKGS": [
+    #     "USDKGS", "USDKGSm", "USD/KGS"
+    # ],
+    # "USDKRW": [
+    #     "USDKRW", "USDKRWm", "USD/KRW"
+    # ],
+    # "USDKWD": [
+    #     "USDKWD", "USDKWDm", "USD/KWD"
+    # ],
+    # "USDKZT": [
+    #     "USDKZT", "USDKZTm", "USD/KZT"
+    # ],
+    # "USDLBP": [
+    #     "USDLBP", "USDLBPm", "USD/LBP"
+    # ],
+    # "USDLKR": [
+    #     "USDLKR", "USDLKRm", "USD/LKR"
+    # ],
+    # "USDMAD": [
+    #     "USDMAD", "USDMADm", "USD/MAD"
+    # ],
+    # "USDMYR": [
+    #     "USDMYR", "USDMYRm", "USD/MYR"
+    # ],
+    # "USDNGN": [
+    #     "USDNGN", "USDNGNm", "USD/NGN"
+    # ],
+    # "USDNPR": [
+    #     "USDNPR", "USDNPRm", "USD/NPR"
+    # ],
+    # "USDOMR": [
+    #     "USDOMR", "USDOMRm", "USD/OMR"
+    # ],
+    # "USDPHP": [
+    #     "USDPHP", "USDPHPm", "USD/PHP"
+    # ],
+    # "USDPKR": [
+    #     "USDPKR", "USDPKRm", "USD/PKR"
+    # ],
+    # "USDQAR": [
+    #     "USDQAR", "USDQARm", "USD/QAR"
+    # ],
+    # "USDRON": [
+    #     "USDRON", "USDRONm", "USD/RON"
+    # ],
+    # "USDRUR": [
+    #     "USDRUR", "USDRURm", "USD/RUR"
+    # ],
+    # "USDSAR": [
+    #     "USDSAR", "USDSARm", "USD/SAR"
+    # ],
+    # "USDSYP": [
+    #     "USDSYP", "USDSYPm", "USD/SYP"
+    # ],
+    # "USDTJS": [
+    #     "USDTJS", "USDTJSm", "USD/TJS"
+    # ],
+    # "USDTMT": [
+    #     "USDTMT", "USDTMTm", "USD/TMT"
+    # ],
+    # "USDTND": [
+    #     "USDTND", "USDTNDm", "USD/TND"
+    # ],
+    # "USDTWD": [
+    #     "USDTWD", "USDTWDm", "USD/TWD"
+    # ],
+    # "USDUAH": [
+    #     "USDUAH", "USDUAHm", "USD/UAH"
+    # ],
+    # "USDUGX": [
+    #     "USDUGX", "USDUGXm", "USD/UGX"
+    # ],
+    # "USDUZS": [
+    #     "USDUZS", "USDUZSm", "USD/UZS"
+    # ],
+    # "USDVND": [
+    #     "USDVND", "USDVNDm", "USD/VND"
+    # ],
+    # "USDVUV": [
+    #     "USDVUV", "USDVUVm", "USD/VUV"
+    # ],
+    # "USDXOF": [
+    #     "USDXOF", "USDXOFm", "USD/XOF"
+    # ],
+    # "USDHRK": [
+    #     "USDHRK", "USDHRKm", "USD/HRK"
+    # ],
 
     # Indices (US)
     "US30": [
@@ -412,34 +412,34 @@ CANONICAL_ALIASES = {
     ],
 
     # Commodities - Agricultural
-    "CORN": [
-        "CORN", "CORNUSD", "CORNM", "CORN.M",
-        "ZC", "ZCM"
-    ],
-    "WHEAT": [
-        "WHEAT", "WHEATUSD", "WHEATM", "WHEAT.M",
-        "ZW", "ZWM"
-    ],
-    "SOYBEAN": [
-        "SOYBEAN", "SOYBEANUSD", "SOYBEANM", "SOYBEAN.M",
-        "ZS", "ZSM"
-    ],
-    "COFFEE": [
-        "COFFEE", "COFFEEUSD", "COFFEEM", "COFFEE.M",
-        "KC", "KCM"
-    ],
-    "SUGAR": [
-        "SUGAR", "SUGARUSD", "SUGARM", "SUGAR.M",
-        "SB", "SBM"
-    ],
-    "COTTON": [
-        "COTTON", "COTTONUSD", "COTTONM", "COTTON.M",
-        "CT", "CTM"
-    ],
-    "COCOA": [
-        "COCOA", "COCOAUSD", "COCOAM", "COCOA.M",
-        "CC", "CCM"
-    ],
+    # "CORN": [
+    #     "CORN", "CORNUSD", "CORNM", "CORN.M",
+    #     "ZC", "ZCM"
+    # ],
+    # "WHEAT": [
+    #     "WHEAT", "WHEATUSD", "WHEATM", "WHEAT.M",
+    #     "ZW", "ZWM"
+    # ],
+    # "SOYBEAN": [
+    #     "SOYBEAN", "SOYBEANUSD", "SOYBEANM", "SOYBEAN.M",
+    #     "ZS", "ZSM"
+    # ],
+    # "COFFEE": [
+    #     "COFFEE", "COFFEEUSD", "COFFEEM", "COFFEE.M",
+    #     "KC", "KCM"
+    # ],
+    # "SUGAR": [
+    #     "SUGAR", "SUGARUSD", "SUGARM", "SUGAR.M",
+    #     "SB", "SBM"
+    # ],
+    # "COTTON": [
+    #     "COTTON", "COTTONUSD", "COTTONM", "COTTON.M",
+    #     "CT", "CTM"
+    # ],
+    # "COCOA": [
+    #     "COCOA", "COCOAUSD", "COCOAM", "COCOA.M",
+    #     "CC", "CCM"
+    # ],
 
     # Crypto
     "BTCUSD": [
@@ -491,46 +491,46 @@ CANONICAL_ALIASES = {
         "USDTUSD", "USDTUSDM", "USDT", "USDT-USD", "USDTUSDm",
         "MBTUSD", "MBTUSDm"
     ],
-    "USDCUSD": [
-        "USDCUSD", "USDCUSDM", "USDC", "USDC-USD", "USDCUSDm"
-    ],
-    "COMPUSD": [
-        "COMPUSD", "COMPUSDM", "COMP", "COMP-USD", "COMPUSDm"
-    ],
-    "BSVUSD": [
-        "BSVUSD", "BSVUSDM", "BSV", "BSV-USD", "BSVUSDm"
-    ],
+    # "USDCUSD": [
+    #     "USDCUSD", "USDCUSDM", "USDC", "USDC-USD", "USDCUSDm"
+    # ],
+    # "COMPUSD": [
+    #     "COMPUSD", "COMPUSDM", "COMP", "COMP-USD", "COMPUSDm"
+    # ],
+    # "BSVUSD": [
+    #     "BSVUSD", "BSVUSDM", "BSV", "BSV-USD", "BSVUSDm"
+    # ],
 
     # Stocks
-    "AAPL": [
-        "AAPL", "AAPLm", "AAPL-USD"
-    ],
-    "AMZN": [
-        "AMZN", "AMZNm", "AMZN-USD"
-    ],
-    "GOOGL": [
-        "GOOGL", "GOOGLm", "GOOGL-USD"
-    ],
-    "GOOG": [
-        "GOOG", "GOOGm", "GOOG-USD"
-    ],
-    "MSFT": [
-        "MSFT", "MSFTm", "MSFT-USD"
-    ],
-    "TSLA": [
-        "TSLA", "TSLAm", "TSLA-USD"
-    ],
-    "NVDA": [
-        "NVDA", "NVDAm", "NVDA-USD"
-    ],
-    "META": [
-        "META", "METAm", "META-USD"
-    ],
-    "BRK.A": [
-        "BRK.A", "BRKAm", "BRK.A-USD"
-    ],
+#     "AAPL": [
+#         "AAPL", "AAPLm", "AAPL-USD"
+#     ],
+#     "AMZN": [
+#         "AMZN", "AMZNm", "AMZN-USD"
+#     ],
+#     "GOOGL": [
+#         "GOOGL", "GOOGLm", "GOOGL-USD"
+#     ],
+#     "GOOG": [
+#         "GOOG", "GOOGm", "GOOG-USD"
+#     ],
+#     "MSFT": [
+#         "MSFT", "MSFTm", "MSFT-USD"
+#     ],
+#     "TSLA": [
+#         "TSLA", "TSLAm", "TSLA-USD"
+#     ],
+#     "NVDA": [
+#         "NVDA", "NVDAm", "NVDA-USD"
+#     ],
+#     "META": [
+#         "META", "METAm", "META-USD"
+#     ],
+#     "BRK.A": [
+#         "BRK.A", "BRKAm", "BRK.A-USD"
+#     ],
 
-    # Add more as needed for your broker's offerings...
+#     # Add more as needed for your broker's offerings...
 }
 
 
