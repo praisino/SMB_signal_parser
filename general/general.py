@@ -594,6 +594,50 @@ def confirm_signal():
         # Save group data
         logging.info(f"Saving group data: /n {group_data}")
         add_group_order(group_id, group_data)
+        
+        # Update user stats in cloud database
+        try:
+            # Get current user stats from backend
+            stats_response = requests.get(
+                f"{current_app.config['API_BASE_URL']}/user/stats",
+                headers={"Authorization": f"Bearer {session.get('access_token')}"}
+            )
+            current_stats = stats_response.json() if stats_response.status_code == 200 else {
+                "total_trades": 0,
+                "signals_parsed": 0,
+                "sl_mgmt_default": 0,
+                "sl_mgmt_basic": 0,
+                "sl_mgmt_adv": 0
+            }
+            
+            # Increment the appropriate stats
+            current_stats["total_trades"] += number_of_trades
+            current_stats["signals_parsed"] += 1
+            
+            # Increment the appropriate SL management counter
+            if sl_management == "break_even_advance":
+                current_stats["sl_mgmt_adv"] += 1
+            elif sl_management == "break_even_basic":
+                current_stats["sl_mgmt_basic"] += 1
+            else:  # default
+                current_stats["sl_mgmt_default"] += 1
+                
+            # Send updated stats to backend
+            update_response = requests.post(
+                f"{current_app.config['API_BASE_URL']}/user/stats/update",
+                headers={
+                    "Authorization": f"Bearer {session.get('access_token')}",
+                    "Content-Type": "application/json"
+                },
+                json=current_stats
+            )
+            
+            if update_response.status_code != 200:
+                logging.error(f"Failed to update user stats: {update_response.text}")
+                
+        except Exception as e:
+            logging.error(f"Error updating user stats: {e}")
+            logging.error(traceback.format_exc())
 
 
         # Preview group data
