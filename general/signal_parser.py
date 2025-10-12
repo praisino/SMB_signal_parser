@@ -915,7 +915,7 @@ def parse_signal_with_llm(cleaned_signal, user=None, broker_map=None, test_mode=
                 elif data["stop_loss"] < data["entry_price"] and data["take_profits"][0] > data["entry_price"]:
                     suggestions.append("BUY")
     if suggestions:
-        data["order_type_suggestion"] = suggestions
+        data["order_type_suggestion"] = warning
     if warning:
         data["warning"] = warning
 
@@ -940,24 +940,5 @@ def parse_signal_with_llm(cleaned_signal, user=None, broker_map=None, test_mode=
     # Remove market_price from returned data as it's only used internally
     if 'market_price' in data:
         del data['market_price']
-
-    # Update user stats if user is provided
-    if user:
-        user.signals_parsed += 1
-        # Will increment total_trades when order is actually placed
         
     return data
-
-
-# Example usage
-# Example test code (commented out)
-# signal = """  
-# $CADJPY 1hr
-# 
-# entry : 105.337
-# + stop loss: 105:186
-# take profit: 105:645 
-# """
-# cleaned_signal = clean_signals(signal)
-# data = parse_signal_with_llm(cleaned_signal)
-# print(json.dumps(data, indent=4))

@@ -81,7 +81,6 @@ def user_profile():
         'referral_earnings': float(session.get('referral_count', 0)),  # Ensure this is a float
         'expiry': session.get('expiry'),
         'plan': session.get('plan'),
-        'signals_parsed': session.get('signals_parsed', 0),
         'is_active': session.get('is_active', False),
         'created_at': user.created_at if user and hasattr(user, 'created_at') else datetime.now(),
         'date_of_birth': user.date_of_birth if user and hasattr(user, 'date_of_birth') else None,
@@ -177,9 +176,6 @@ def user_profile():
 
             if history_response.status_code == 200:
                 transactions = history_response.json()
-                # Convert string timestamps to datetime objects
-                for tx in transactions:
-                    tx['created_at'] = datetime.strptime(tx['created_at'], '%Y-%m-%dT%H:%M:%S')
                 current_app.logger.info(f"Found {len(transactions)} transactions")
             else:
                 current_app.logger.error(f"History response error: {history_response.text}")
@@ -462,7 +458,7 @@ def account_trade(account_id):
 
                 # If there's a warning, flash it
                 if parsed_data.get("warning"):
-                    flash(parsed_data["warning"], "warning")
+                    flash(parsed_data["warning"])
 
                 # Render the confirmation page with parsed data
                 return render_template(
@@ -588,57 +584,45 @@ def confirm_signal():
             logging.info(f"Placing trade {i + 1} of {number_of_trades}...")     
             tp = take_profits[i] if i < len(take_profits) else take_profits[-1]
             logging.info(f"order_type: {order_type}, lot_size: {lot_size}, stop_loss: {stop_loss}, tp: {tp}, symbol: {symbol}")
-            ticket_id = place_trade(symbol, order_type, lot_size, stop_loss, tp, entry_price, user=user, sl_mgmt_type=sl_management)
+            ticket_id = place_trade(symbol, order_type, lot_size, stop_loss, tp, entry_price)
             group_data["tickets"].append(ticket_id)
             logging.info(f"Ticket ID: {ticket_id}")        
         # Save group data
         logging.info(f"Saving group data: /n {group_data}")
         add_group_order(group_id, group_data)
-        
-        # Update user stats in cloud database
+
+        # Send stats to backend
         try:
-            # Get current user stats from backend
-            stats_response = requests.get(
-                f"{current_app.config['API_BASE_URL']}/user/stats",
-                headers={"Authorization": f"Bearer {session.get('access_token')}"}
+            # Determine SL management type count to increment
+            sl_type = 'advanced' if sl_management == 'break_even_advance' else (
+                'basic' if sl_management == 'break_even_basic' else 'default'
             )
-            current_stats = stats_response.json() if stats_response.status_code == 200 else {
-                "total_trades": 0,
-                "signals_parsed": 0,
-                "sl_mgmt_default": 0,
-                "sl_mgmt_basic": 0,
-                "sl_mgmt_adv": 0
+            
+            # Prepare stats payload
+            sl_mgmt_values = {
+                "sl_mgmt_default": 1 if sl_type == 'default' else 0,
+                "sl_mgmt_basic": 1 if sl_type == 'basic' else 0,
+                "sl_mgmt_advanced": 1 if sl_type == 'advanced' else 0
+            }
+            stats_payload = {
+                "user_id": user.id,
+                "signals_parsed": 1,
+                "total_trades": number_of_trades,
+                **sl_mgmt_values,
+                "sl_management_usage": sum(sl_mgmt_values.values())  # Total SL management usage
             }
             
-            # Increment the appropriate stats
-            current_stats["total_trades"] += number_of_trades
-            current_stats["signals_parsed"] += 1
-            
-            # Increment the appropriate SL management counter
-            if sl_management == "break_even_advance":
-                current_stats["sl_mgmt_adv"] += 1
-            elif sl_management == "break_even_basic":
-                current_stats["sl_mgmt_basic"] += 1
-            else:  # default
-                current_stats["sl_mgmt_default"] += 1
-                
-            # Send updated stats to backend
-            update_response = requests.post(
-                f"{current_app.config['API_BASE_URL']}/user/stats/update",
-                headers={
-                    "Authorization": f"Bearer {session.get('access_token')}",
-                    "Content-Type": "application/json"
-                },
-                json=current_stats
+            logging.info(f"Updating stats with payload: {stats_payload}")
+            # Send POST request to backend
+            response = requests.post(
+                f"{current_app.config['API_BASE_URL']}/stats/update",
+                headers={"Authorization": f"Bearer {session.get('access_token')}"},
+                json=stats_payload
             )
-            
-            if update_response.status_code != 200:
-                logging.error(f"Failed to update user stats: {update_response.text}")
-                
+            if response.status_code != 200:
+                logging.error(f"Failed to update stats: {response.text}")
         except Exception as e:
-            logging.error(f"Error updating user stats: {e}")
-            logging.error(traceback.format_exc())
-
+            logging.error(f"Error updating stats: {e}")
 
         # Preview group data
         logging.info(f"Group data from db: {get_group_order(group_id)}")
@@ -798,18 +782,23 @@ def fetch_trade_history(n=50):
     try:
         # Initialize MT5 and verify connection
         if not mt5.initialize():
-            logging.error("Failed to initialize MT5")
-            raise RuntimeError("MT5 initialization failed") 
+            if not mt5.initialize():  # Try one more time
+                logging.error("Failed to initialize MT5")
+                raise RuntimeError("MT5 initialization failed") 
             
         # Get history for last 30 days
         from_date = datetime.now() - timedelta(days=30)
         to_date = datetime.now()
         
         # First try to get history deals
-        history = mt5.history_deals_get(from_date, to_date)
-        if history is None:
-            logging.error("Failed to get history deals")
-            raise RuntimeError("Error retrieving trade history")
+        try:
+            history = mt5.history_deals_get(from_date, to_date)
+            if history is None or len(history) == 0:
+                logging.warning("No history deals found")
+                return []
+        except Exception as e:
+            logging.error(f"Failed to get history deals: {str(e)}")
+            return []
             
         trades = []
         mt5_order_types = {

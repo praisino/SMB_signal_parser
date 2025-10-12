@@ -120,7 +120,7 @@ def fetch_pending_orders():
         except Exception:
             pass
 
-def place_trade(symbol, order_type, lot_size, stop_loss, tp, entry_price=None, user=None, sl_mgmt_type=None):
+def place_trade(symbol, order_type, lot_size, stop_loss, tp, entry_price=None):
     """
     Places a trade order in MetaTrader 5.
     :param symbol: Trading symbol (e.g., "XAUUSD").
@@ -132,8 +132,18 @@ def place_trade(symbol, order_type, lot_size, stop_loss, tp, entry_price=None, u
     :param user: User model instance for tracking stats.
     :param sl_mgmt_type: Type of SL management ('default', 'break_even_basic', 'break_even_adv').
     """
-    initialize_mt5()
+    if not mt5.initialize():
+        if not mt5.initialize():  # Try one more time
+            raise RuntimeError("Failed to initialize MT5")
+            
     try:
+        # Always ensure symbol is selected before any operation
+        if not mt5.symbol_select(symbol, True):
+            mt5.shutdown()
+            raise ValueError(f"Symbol {symbol} is not available or cannot be activated.")
+            
+        # Re-select symbol to ensure it's properly loaded
+        mt5.symbol_select(symbol, True)
         # Map order_type string to MetaTrader5 constants
         mt5_order_types = {
             "BUY": mt5.ORDER_TYPE_BUY,
@@ -248,16 +258,6 @@ def place_trade(symbol, order_type, lot_size, stop_loss, tp, entry_price=None, u
             raise ValueError(f"Trade failed: {result.comment}. {error_desc}")
             
         logging.info(f"Trade successful - Ticket ID: {result.order}")
-        
-        # Update user stats if user is provided
-        if user:
-            user.total_trades += 1
-            if sl_mgmt_type == 'break_even_basic':
-                user.sl_mgmt_basic += 1
-            elif sl_mgmt_type == 'break_even_adv':
-                user.sl_mgmt_adv += 1
-            else:
-                user.sl_mgmt_default += 1
                 
         return result.order
     finally:

@@ -194,7 +194,7 @@ a:hover {
     border-radius: 6px;
     font-weight: 600;
     z-index: 1000;
-    animation: fade-out 5s forwards;
+    animation: fade-out 5s forwards; 
     box-shadow: 0 2px 8px rgba(0,0,0,0.08);
     font-size: 1rem;
 }
@@ -207,13 +207,14 @@ a:hover {
     background: #d4edda;
     color: #155724;
 }
-.flash-error, .flash-danger {
+.flash-error, .flash-danger, .flash-warning {
     background: #f8d7da;
     color: #721c24;
 }
 .flash-info {
     background: #d1ecf1;
     color: #0c5460;
+    animation-duration: 30s;
 }
 
 /* Conditional formatting for trading values */

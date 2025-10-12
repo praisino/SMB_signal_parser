@@ -152,11 +152,19 @@
         }, 1000);
 
         // Connect to Socket.IO server
-        const socket = io('/account_info');
+        const socket = io('/account_info', {
+            transports: ['polling', 'websocket'],
+            upgrade: true,
+            rememberUpgrade: true
+        });
         
         // Socket.IO connection handling
         socket.on('connect', () => {
             console.log('Connected to server');
+            // Add slight delay before any operations
+            setTimeout(() => {
+                socket.emit('ready');
+            }, 500);
         });
         
         socket.on('connect_error', (error) => {
