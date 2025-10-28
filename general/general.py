@@ -187,6 +187,14 @@ def user_profile():
         current_app.logger.error(f"Error fetching withdrawal information: {str(e)}", exc_info=True)
         flash(f"Error fetching withdrawal information: {str(e)}", "error")
 
+    # Convert transaction timestamps to datetime objects
+    for tx in transactions:
+        if isinstance(tx['created_at'], str):
+            try:
+                tx['created_at'] = datetime.fromisoformat(tx['created_at'])
+            except Exception:
+                pass  # fallback: leave as string
+
     # Get trading statistics from group orders
     from general.utils import get_group_orders
 

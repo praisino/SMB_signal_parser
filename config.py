@@ -19,6 +19,4 @@ class Config:
     # Disable the check_same_thread feature for SQLite
     SQLALCHEMY_ENGINE_OPTIONS = {"connect_args": {"check_same_thread": False}}
 
-# save api key
-SQLITE_CLOUD_API_KEY = "4drjqfYqvBWixlYj0VF7GBfl52V2CYgQ3sxYElUmuTc"
-    
+
